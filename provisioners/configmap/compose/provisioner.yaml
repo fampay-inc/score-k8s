@@ -1,0 +1,9 @@
+- uri: template://default/configmap
+  type: configmap
+  description: Provisions a ConfigMap
+  init: |
+    data: {{ .Params.data | default dict | toJson }}
+  outputs: |
+    name: {{ .State.name }}
+  state: |
+    name: {{ .SourceWorkload }}-config

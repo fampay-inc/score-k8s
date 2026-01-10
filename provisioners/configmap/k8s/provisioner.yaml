@@ -1,0 +1,20 @@
+- uri: template://default/configmap
+  type: configmap
+  description: Provisions a ConfigMap
+  init: |
+    data: {{ .Params.data | default dict | toJson }}
+  outputs: |
+    name: {{ .State.name }}
+  manifests: |
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: {{ .State.name }}
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      data:
+        {{- range $k, $v := .Init.data }}
+        {{ $k }}: {{ $v | quote }}
+        {{- end }}
+  state: |
+    name: {{ .SourceWorkload }}-config
