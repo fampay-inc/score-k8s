@@ -1,0 +1,52 @@
+name: Provisioners Tests
+
+on:
+  push:
+    paths:
+      - 'provisioners/**'
+      - 'Makefile'
+      - '.forgejo/workflows/ci.yaml'
+  pull_request:
+    paths:
+      - 'provisioners/**'
+      - 'Makefile'
+      - '.forgejo/workflows/ci.yaml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install score-k8s and score-compose
+        run: |
+          INSTALL_DIR="$HOME/.score"
+          mkdir -p "$INSTALL_DIR"
+          cd "$INSTALL_DIR"
+
+          curl -L https://github.com/score-spec/score-compose/releases/download/0.30.0/score-compose_0.30.0_linux_amd64.tar.gz \
+            | tar xz
+
+          curl -L https://github.com/score-spec/score-k8s/releases/download/0.8.2/score-k8s_0.8.2_linux_amd64.tar.gz \
+            | tar xz
+
+          chmod +x score-compose score-k8s
+
+          echo "$INSTALL_DIR" >> "$GITHUB_PATH"
+
+          $INSTALL_DIR/score-compose --version
+          $INSTALL_DIR/score-k8s --version
+
+      - name: Run tests
+        run: make test
