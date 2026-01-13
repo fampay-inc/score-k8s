@@ -13,16 +13,18 @@ Each platform directory also houses a `test` directory with input and expected o
 
 Example, if we have a provisioner for "ConfigMap", the directory structure will be 
 
+```text
 provisioners/
- | - configmap
-     | - compose 
-         | - test 
-             | - `sample.yaml`
-             | - `sample_output.yaml`
-     | - k8s 
-         | - test 
-             | - `complex.yaml`
-             | - `complex_output.yaml`
+└─ configmap/
+   ├─ compose/
+   │  └─ test/
+   │     ├─ sample.yaml
+   │     └─ sample_output.yaml
+   ├─ k8s/
+   │  └─ test/
+   │     ├─ complex.yaml
+   │     └─ complex_output.yaml
+```
 
 ### Internal
 Code used to run internal tools (example test cases against provisioner configs)
