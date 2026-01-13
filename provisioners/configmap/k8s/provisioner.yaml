@@ -2,14 +2,15 @@
   type: configmap
   description: Provisions a ConfigMap
   init: |
+    name: {{ .Params.name }}
     data: {{ .Params.data | default dict | toJson }}
   outputs: |
-    name: {{ .State.name }}
+    name: {{ .Init.name }}
   manifests: |
     - apiVersion: v1
       kind: ConfigMap
       metadata:
-        name: {{ .State.name }}
+        name: {{ .Init.name }}
         annotations:
           k8s.score.dev/resource-uid: {{ .Uid }}
       data:
@@ -17,4 +18,4 @@
         {{ $k }}: {{ $v | quote }}
         {{- end }}
   state: |
-    name: {{ .SourceWorkload }}-config
+    name: {{ .Init.name }}

@@ -7,7 +7,7 @@ kind: ConfigMap
 metadata:
     annotations:
         k8s.score.dev/resource-uid: configmap.default#halfblood-grpc.config
-    name: halfblood-grpc-config
+    name: hb-grpc-config
     namespace: test
 ---
 apiVersion: v1
