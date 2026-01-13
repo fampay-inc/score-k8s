@@ -1,0 +1,24 @@
+- uri: template://default/hpa
+  type: hpa
+  description: Provisions a HorizontalPodAutoscaler
+  init: |
+    minReplicas: {{ .Params.minReplicas | default 1 | toJson }}
+    maxReplicas: {{ .Params.maxReplicas | default 10 | toJson }}
+    targetCPUUtilizationPercentage: {{ .Params.targetCPUUtilizationPercentage | default 70 | toJson }}
+  manifests: |
+    - apiVersion: autoscaling/v1
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: {{ .SourceWorkload }}-hpa
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      spec:
+        scaleTargetRef:
+          apiVersion: apps/v1
+          kind: Deployment
+          name: {{ .SourceWorkload }}
+        minReplicas: {{ .Init.minReplicas }}
+        maxReplicas: {{ .Init.maxReplicas }}
+        targetCPUUtilizationPercentage: {{ .Init.targetCPUUtilizationPercentage }}
+  state: |
+    name: {{ .SourceWorkload }}-hpa
