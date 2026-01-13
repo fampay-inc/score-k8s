@@ -1,9 +1,9 @@
 - uri: template://default/hpa
-  type: horizontal-pod-autoscaler
+  type: hpa
   description: Provisions a hpa for compose (no-op)
   init: |
     data: {{ .Params.data | default dict | toJson }}
   outputs: |
     name: {{ .State.name }}
   state: |
-    name: {{ .SourceWorkload }}-config
+    name: {{ .SourceWorkload }}-hpa

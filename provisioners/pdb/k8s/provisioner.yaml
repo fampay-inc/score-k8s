@@ -1,0 +1,19 @@
+- uri: template://default/pdb
+  type: pdb
+  description: Provisions a PodDisruptionBudget
+  init: |
+    minAvailable: {{ .Params.minAvailable | default "70%" | toJson }}
+  manifests: |
+    - apiVersion: policy/v1
+      kind: PodDisruptionBudget
+      metadata:
+        name: {{ .SourceWorkload }}-pdb
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      spec:
+        minAvailable: {{ .Init.minAvailable }}
+        selector:
+          matchLabels:
+            app: {{ .SourceWorkload }}
+  state: |
+    name: {{ .SourceWorkload }}-pdb
