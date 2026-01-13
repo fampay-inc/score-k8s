@@ -29,7 +29,7 @@ service:
       targetPort: 6005
 resources:
   hpa:
-    type: horizontal-pod-autoscaler
+    type: hpa
     params:
       minReplicas: 4
       maxReplicas: 16

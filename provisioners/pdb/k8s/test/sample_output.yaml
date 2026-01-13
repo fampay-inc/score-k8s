@@ -1,0 +1,85 @@
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+    annotations:
+        k8s.score.dev/resource-uid: pdb.default#halfblood-grpc.pdb
+    name: halfblood-grpc-pdb
+    namespace: test
+spec:
+    minAvailable: 70%
+    selector:
+        matchLabels:
+            app: halfblood-grpc
+---
+apiVersion: v1
+kind: Service
+metadata:
+    annotations:
+        k8s.score.dev/workload-name: halfblood-grpc
+    labels:
+        app.kubernetes.io/instance: halfblood-grpc-{Guid}
+        app.kubernetes.io/managed-by: score-k8s
+        app.kubernetes.io/name: halfblood-grpc
+    name: halfblood-grpc
+    namespace: test
+spec:
+    ports:
+        - name: grpc
+          port: 6005
+          protocol: TCP
+          targetPort: 6005
+    selector:
+        app.kubernetes.io/instance: halfblood-grpc-{Guid}
+status:
+    loadBalancer: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    annotations:
+        k8s.score.dev/workload-name: halfblood-grpc
+    labels:
+        app.kubernetes.io/instance: halfblood-grpc-{Guid}
+        app.kubernetes.io/managed-by: score-k8s
+        app.kubernetes.io/name: halfblood-grpc
+    name: halfblood-grpc
+    namespace: test
+spec:
+    selector:
+        matchLabels:
+            app.kubernetes.io/instance: halfblood-grpc-{Guid}
+    strategy: {}
+    template:
+        metadata:
+            annotations:
+                k8s.score.dev/workload-name: halfblood-grpc
+            labels:
+                app.kubernetes.io/instance: halfblood-grpc-{Guid}
+                app.kubernetes.io/managed-by: score-k8s
+                app.kubernetes.io/name: halfblood-grpc
+        spec:
+            containers:
+                - env:
+                    - name: DGN
+                      value: DEV
+                    - name: SERVER_PORT
+                      value: "3000"
+                  image: foobar
+                  livenessProbe:
+                    httpGet:
+                        path: /health
+                        port: 3000
+                  name: halfblood-grpc
+                  readinessProbe:
+                    httpGet:
+                        path: /health
+                        port: 3000
+                  resources:
+                    limits:
+                        cpu: 500m
+                        memory: 200Mi
+                    requests:
+                        cpu: 500m
+                        memory: 200Mi
+status: {}
