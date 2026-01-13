@@ -1,0 +1,10 @@
+name: test
+services:
+    halfblood-grpc-halfblood-grpc:
+        annotations:
+            compose.score.dev/workload-name: halfblood-grpc
+        environment:
+            DGN: DEV
+            SERVER_PORT: "3000"
+        hostname: halfblood-grpc
+        image: 661238243294.dkr.ecr.ap-south-1.amazonaws.com/halfblood:dev
