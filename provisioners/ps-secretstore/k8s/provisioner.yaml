@@ -1,0 +1,26 @@
+- uri: template://default/ps-secretstore
+  type: ps-secretstore
+  description: Provisions a SecretStore for SSM Parameter Store
+  init: |
+    serviceAccountName: {{ .Params.serviceAccountName | default (printf "%s-sa" .Namespace) | toJson }}
+    name: {{ .Namespace }}-ps-secretstore 
+  manifests: |
+    - apiVersion: external-secrets.io/v1beta1
+      kind: SecretStore
+      metadata:
+        name: {{ .Init.name }}
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      spec:
+        provider:
+          aws:
+            region: ap-south-1
+            service: ParameterStore
+            auth:
+              jwt:
+                serviceAccountRef:
+                  name: {{ .Init.serviceAccountName }}
+  state: |
+    name: {{ .Init.name }}
+  shared: |
+    secretStoreName: {{ .Init.name }}
