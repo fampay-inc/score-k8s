@@ -1,0 +1,9 @@
+- uri: template://default/sm-secretstore
+  type: sm-secretstore
+  description: Provisions a sm-secretstore for compose (no-op)
+  init: |
+    data: {{ .Params.data | default dict | toJson }}
+  outputs: |
+    name: {{ .State.name }}
+  state: |
+    name: {{ .SourceWorkload }}-sm-secretstore

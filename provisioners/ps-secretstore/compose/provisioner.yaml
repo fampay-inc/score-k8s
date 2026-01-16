@@ -1,0 +1,9 @@
+- uri: template://default/ps-secretstore
+  type: ps-secretstore
+  description: Provisions a ps-secretstore for compose (no-op)
+  init: |
+    data: {{ .Params.data | default dict | toJson }}
+  outputs: |
+    name: {{ .State.name }}
+  state: |
+    name: {{ .SourceWorkload }}-ps-secretstore
