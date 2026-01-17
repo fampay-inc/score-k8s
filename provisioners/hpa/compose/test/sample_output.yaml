@@ -7,4 +7,4 @@ services:
             DGN: DEV
             SERVER_PORT: "3000"
         hostname: halfblood-grpc
-        image: 661238243294.dkr.ecr.ap-south-1.amazonaws.com/halfblood:dev
+        image: foobar

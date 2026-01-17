@@ -16,14 +16,16 @@ Example, if we have a provisioner for "ConfigMap", the directory structure will 
 ```text
 provisioners/
 └─ configmap/
+   ├─ test/
+   |  └─ sample.yaml
    ├─ compose/
-   │  └─ test/
-   │     ├─ sample.yaml
+   |  └─ provisioner.yaml
+   │  ├─ test/
    │     └─ sample_output.yaml
    ├─ k8s/
-   │  └─ test/
-   │     ├─ complex.yaml
-   │     └─ complex_output.yaml
+   |  └─ provisioner.yaml
+   │  ├─ test/
+   │     └─ sample_output.yaml
 ```
 
 ### Internal
