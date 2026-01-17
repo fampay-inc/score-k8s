@@ -50,27 +50,35 @@ def validate_provisioner(root_dir, provisioner_name):
         curr_prov_yaml = os.path.join(platform_dir, 'provisioner.yaml')
         if not os.path.isfile(curr_prov_yaml):
             errors.append(f"Missing file: {platform}/provisioner.yaml")
-
-        # Check for test directory
-        test_dir = os.path.join(platform_dir, 'test')
-        if not os.path.isdir(test_dir):
+            
+        # Check for platform test directory (for outputs)
+        platform_test_dir = os.path.join(platform_dir, 'test')
+        if not os.path.isdir(platform_test_dir):
             errors.append(f"Missing directory: {platform}/test")
-            continue
 
-        # Check for test pairs in test directory
-        yaml_files = glob.glob(os.path.join(test_dir, '*.yaml'))
-        input_yamls = [f for f in yaml_files if not f.endswith('_output.yaml')]
+    # Check for shared test directory
+    shared_test_dir = os.path.join(provisioner_path, 'test')
+    if not os.path.isdir(shared_test_dir):
+        errors.append(f"Missing shared test directory: {provisioner_name}/test")
+        return errors
+
+    # Check for test pairs
+    yaml_files = glob.glob(os.path.join(shared_test_dir, '*.yaml'))
+    input_yamls = [f for f in yaml_files if not f.endswith('_output.yaml')]
+    
+    if not input_yamls:
+            errors.append(f"No test input YAMLs found in {provisioner_name}/test")
+    
+    for input_yaml in input_yamls:
+        base_name = os.path.basename(input_yaml)[:-5] # remove .yaml
         
-        if not input_yamls:
-             errors.append(f"No test input YAMLs found in {platform}/test")
-        
-        for input_yaml in input_yamls:
-            base_name = input_yaml[:-5] # remove .yaml
-            output_yaml = f"{base_name}_output.yaml"
+        for platform in PLATFORMS:
+            platform_test_dir = os.path.join(provisioner_path, platform, 'test')
+            output_yaml = os.path.join(platform_test_dir, f"{base_name}_output.yaml")
+            
             if not os.path.isfile(output_yaml):
-                rel_input = os.path.relpath(input_yaml, provisioner_path)
-                errors.append(f"Missing output file for {rel_input}")
-        
+                errors.append(f"Missing output file for {base_name} in {platform}/test")
+    
     return errors
 
 def compare_outputs(expected_output, generated_output, expected_filename, generated_label):
@@ -111,24 +119,34 @@ def compare_outputs(expected_output, generated_output, expected_filename, genera
             
     return []
 
-def verify_provisioner_test_files(tool_name, test_dir, platform, errors):
-    yaml_files = glob.glob(os.path.join(test_dir, '*.yaml'))
+def verify_provisioner_test_files(tool_name, provisioner_path, platform, errors):
+    shared_test_dir = os.path.join(provisioner_path, 'test')
+    platform_test_dir = os.path.join(provisioner_path, platform, 'test')
+    
+    yaml_files = glob.glob(os.path.join(shared_test_dir, '*.yaml'))
     input_yamls = [f for f in yaml_files if not f.endswith('_output.yaml')]
 
     for input_yaml in input_yamls:
         base_name = os.path.basename(input_yaml)
-         
+        
         extra_flags = PLATFORM_GENERATE_FLAGS.get(tool_name, [])
-        cmd_generate = [tool_name, 'generate'] + extra_flags + [base_name]
+        # We need to run generate against the input file in shared dir
+        # But score-compose/k8s generate might expect the file in cwd or absolute path
+        # Let's use absolute path for input
+        
+        cmd_generate = [tool_name, 'generate'] + extra_flags + [input_yaml]
         
         generated_file = PLATFORM_OUTPUT_MAP.get(platform)
         
+        # We run in platform_test_dir so generated file appears there (or we move it)
+        # score-compose generate creates compose.yaml in CWD.
+        
         try:
-            # Run command
-            subprocess.run(cmd_generate, cwd=test_dir, capture_output=True, text=True, check=True)
+            # Run command in platform_test_dir
+            subprocess.run(cmd_generate, cwd=platform_test_dir, capture_output=True, text=True, check=True)
             
             # Check execution output file
-            generated_file_path = os.path.join(test_dir, generated_file)
+            generated_file_path = os.path.join(platform_test_dir, generated_file)
             if not os.path.isfile(generated_file_path):
                  errors.append(f"Expected output file {generated_file} not found after generating {base_name}")
                  continue
@@ -141,13 +159,14 @@ def verify_provisioner_test_files(tool_name, test_dir, platform, errors):
             continue
         finally:
             # Cleanup generated file
-            generated_file_path = os.path.join(test_dir, generated_file)
+            generated_file_path = os.path.join(platform_test_dir, generated_file)
             if os.path.exists(generated_file_path):
                 os.remove(generated_file_path)
 
         # Compare with golden file
-        expected_output_file = input_yaml[:-5] + '_output.yaml'
+        expected_output_file = os.path.join(platform_test_dir, base_name[:-5] + '_output.yaml')
         if not os.path.isfile(expected_output_file):
+            errors.append(f"Missing expected output file: {expected_output_file}")
             continue
         
         with open(expected_output_file, 'r') as f:
@@ -180,26 +199,27 @@ def run_provisioner_tests(root_dir, provisioner_name):
              continue
 
         # 1. Init
-        test_dir = os.path.join(platform_dir, 'test')
-        if not os.path.isdir(test_dir):
+        # We still need platform_test_dir for init because it creates .score-compose there
+        platform_test_dir = os.path.join(platform_dir, 'test')
+        if not os.path.isdir(platform_test_dir):
             continue
 
         # Run init
         cmd_init = [tool_name, 'init', '--no-sample', '--provisioners', provisioner_yaml]
         
         try:
-            subprocess.check_output(cmd_init, cwd=test_dir, stderr=subprocess.STDOUT)
+            subprocess.check_output(cmd_init, cwd=platform_test_dir, stderr=subprocess.STDOUT)
         except subprocess.CalledProcessError as e:
-            errors.append(f"Failed to run {tool_name} init in {test_dir}: {e.output.decode()}")
+            errors.append(f"Failed to run {tool_name} init in {platform_test_dir}: {e.output.decode()}")
             continue
         
         try:
             # 2. Generate yamls for `tool_name` and Verify against expected golden files
-            verify_provisioner_test_files(tool_name, test_dir, platform, errors)
+            verify_provisioner_test_files(tool_name, provisioner_path, platform, errors)
         
         finally:
             # Cleanup init state directory
-            dot_dir = os.path.join(test_dir, f".{tool_name}")
+            dot_dir = os.path.join(platform_test_dir, f".{tool_name}")
             if os.path.isdir(dot_dir):
                 shutil.rmtree(dot_dir)
 
