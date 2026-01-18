@@ -1,19 +1,30 @@
 ---
-apiVersion: vpcresources.k8s.aws/v1beta1
-kind: SecurityGroupPolicy
+apiVersion: batch/v1
+kind: CronJob
 metadata:
     annotations:
-        k8s.score.dev/resource-uid: sg-policy.default#halfblood-grpc.sg-policy
-    name: halfblood-grpc-sg-policy
+        k8s.score.dev/resource-uid: cronjob.default#halfblood-grpc.cronjob
+    name: halfblood-grpc-cronjob
     namespace: test
 spec:
-    podSelector:
-        matchLabels:
-            app: halfblood-grpc
-    securityGroups:
-        groupIds:
-            - sg-0123456789
-            - sg-9876543210
+    jobTemplate:
+        spec:
+            template:
+                metadata:
+                    labels:
+                        app: halfblood-grpc
+                spec:
+                    containers:
+                        - envFrom: []
+                          image: foobar:migrate
+                          imagePullPolicy: Always
+                          name: halfblood-grpc-cronjob
+                    nodeSelector:
+                        node-group: dev
+                    restartPolicy: Never
+                    serviceAccountName: halfblood-grpc-sa
+    schedule: '* * * * *'
+    suspend: true
 ---
 apiVersion: v1
 kind: Service

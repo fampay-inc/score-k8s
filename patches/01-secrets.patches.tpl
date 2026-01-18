@@ -22,4 +22,16 @@
 {{- end }}
 
 {{- end }}
+
+{{- if eq $m.kind "CronJob" }}
+
+{{- range $cname, $_ := $m.spec.jobTemplate.spec.template.spec.containers }}
+
+- op: set
+  path: {{ $i }}.spec.jobTemplate.spec.template.spec.containers.{{ $cname }}.envFrom
+  value: {{ $envFrom | toJson }}
+
+{{- end }}
+
+{{- end }}
 {{- end }}

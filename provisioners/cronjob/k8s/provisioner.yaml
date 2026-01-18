@@ -1,0 +1,36 @@
+- uri: template://default/cronjob
+  type: cronjob
+  description: Provisions a CronJob
+  init: |
+    nodeGroup: {{ .Params.nodeGroup | default "ap-south-1b" }}
+    serviceAccountName: {{ .Params.serviceAccountName | default (printf "%s-sa" .SourceWorkload) }}
+    image: {{ .Params.image }}
+    name: {{ .Params.name | default (printf "%s-cronjob" .SourceWorkload) }}
+    schedule: {{ .Params.schedule | default (printf "%q" "* * * * *") }}
+  manifests: |
+    - apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: {{ .Init.name }}
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      spec:
+        suspend: true
+        schedule: "{{ .Init.schedule }}"
+        jobTemplate:
+          spec:
+            template:
+              metadata:
+                labels:
+                  app: {{ .SourceWorkload }}
+              spec:
+                serviceAccountName: {{ .Init.serviceAccountName }}
+                nodeSelector:
+                  node-group: {{ .Init.nodeGroup }}
+                containers:
+                  - name: {{ .Init.name }}
+                    image: {{ .Init.image }}
+                    imagePullPolicy: Always
+                restartPolicy: Never
+  state: |
+    name: {{ .SourceWorkload }}-job
