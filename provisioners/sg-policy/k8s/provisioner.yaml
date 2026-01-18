@@ -1,0 +1,21 @@
+- uri: template://default/sg-policy
+  type: sg-policy
+  description: Provisions a SecurityGroupPolicy
+  init: |
+    name: {{ .Params.name | default (printf "%s-sg-policy" .SourceWorkload) }}
+    groupIds: {{ .Params.groupIds | default list | toJson }}
+  manifests: |
+    - apiVersion: vpcresources.k8s.aws/v1beta1
+      kind: SecurityGroupPolicy
+      metadata:
+        name: {{ .Init.name }}
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      spec:
+        podSelector:
+          matchLabels:
+            app: {{ .SourceWorkload }}
+        securityGroups:
+          groupIds: {{ .Init.groupIds | toJson }}
+  state: |
+    name: {{ .Init.name }}
