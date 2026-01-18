@@ -1,5 +1,4 @@
 import os
-import sys
 import argparse
 
 def create_provisioner(provisioner_name):
@@ -7,39 +6,41 @@ def create_provisioner(provisioner_name):
     script_dir = os.path.dirname(os.path.realpath(__file__))
     # Go one level up to get to ttdev-score root
     root_dir = os.path.dirname(script_dir)
-    # Define the provisioners directory
-    provisioners_dir = os.path.join(root_dir, 'provisioners')
+    # provisioners/<name>
+    provisioner_dir = os.path.join(root_dir, "provisioners", provisioner_name)
 
-    # Define the target directory for the new provisioner
-    target_dir = os.path.join(provisioners_dir, provisioner_name)
-
-    # Define the file paths to create
     files_to_create = [
-        os.path.join(target_dir, 'compose', 'test', 'sample.yaml'),
-        os.path.join(target_dir, 'compose', 'test', 'sample_output.yaml'),
-        os.path.join(target_dir, 'k8s', 'test', 'sample.yaml'),
-        os.path.join(target_dir, 'k8s', 'test', 'sample_output.yaml'),
+        # root test
+        os.path.join(provisioner_dir, "test", "sample.yaml"),
+
+        # compose
+        os.path.join(provisioner_dir, "compose", "provisioner.yaml"),
+        os.path.join(provisioner_dir, "compose", "test", "sample_output.yaml"),
+
+        # k8s
+        os.path.join(provisioner_dir, "k8s", "provisioner.yaml"),
+        os.path.join(provisioner_dir, "k8s", "test", "sample_output.yaml"),
     ]
 
-    print(f"Creating provisioner '{provisioner_name}' at {target_dir}")
+    print(f"Creating provisioner '{provisioner_name}' at {provisioner_dir}")
 
     for file_path in files_to_create:
-        # Create directories if they don't exist
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
-        
-        # Create empty file if it doesn't exist
+
         if not os.path.exists(file_path):
-            with open(file_path, 'w') as f:
+            with open(file_path, "w") as f:
                 pass
             print(f"Created: {file_path}")
         else:
-            print(f"File already exists: {file_path}")
+            print(f"Exists:  {file_path}")
 
     print("Done.")
 
 def main():
-    parser = argparse.ArgumentParser(description="Create scaffolding for a new provisioner.")
-    parser.add_argument("name", help="Name of the provisioner (e.g., foobar)")
+    parser = argparse.ArgumentParser(
+        description="Create scaffolding for a new provisioner"
+    )
+    parser.add_argument("name", help="Name of the provisioner (e.g. configmap)")
     args = parser.parse_args()
 
     create_provisioner(args.name)

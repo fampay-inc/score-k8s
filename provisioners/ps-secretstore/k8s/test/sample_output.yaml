@@ -22,9 +22,7 @@ metadata:
     annotations:
         k8s.score.dev/workload-name: halfblood-grpc
     labels:
-        app.kubernetes.io/instance: halfblood-grpc-{Guid}
-        app.kubernetes.io/managed-by: score-k8s
-        app.kubernetes.io/name: halfblood-grpc
+        app: halfblood-grpc
     name: halfblood-grpc
     namespace: test
 spec:
@@ -35,6 +33,7 @@ spec:
           targetPort: 6005
     selector:
         app.kubernetes.io/instance: halfblood-grpc-{Guid}
+    type: NodePort
 status:
     loadBalancer: {}
 ---
@@ -42,11 +41,9 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
     annotations:
-        k8s.score.dev/workload-name: halfblood-grpc
+        reloader.stakater.com/auto: "true"
     labels:
-        app.kubernetes.io/instance: halfblood-grpc-{Guid}
-        app.kubernetes.io/managed-by: score-k8s
-        app.kubernetes.io/name: halfblood-grpc
+        app: halfblood-grpc
     name: halfblood-grpc
     namespace: test
 spec:
@@ -59,16 +56,10 @@ spec:
             annotations:
                 k8s.score.dev/workload-name: halfblood-grpc
             labels:
-                app.kubernetes.io/instance: halfblood-grpc-{Guid}
-                app.kubernetes.io/managed-by: score-k8s
-                app.kubernetes.io/name: halfblood-grpc
+                app: halfblood-grpc
         spec:
             containers:
-                - env:
-                    - name: DGN
-                      value: DEV
-                    - name: SERVER_PORT
-                      value: "3000"
+                - envFrom: []
                   image: foobar
                   livenessProbe:
                     httpGet:
@@ -86,4 +77,6 @@ spec:
                     requests:
                         cpu: 500m
                         memory: 200Mi
+            nodeSelector:
+                node-group: dev
 status: {}

@@ -24,6 +24,11 @@ PLATFORM_GENERATE_FLAGS = {
     "score-k8s": ["--image", "foobar", "--namespace", "test"]
 }
 
+PLATFORM_INIT_FLAGS = {
+    'score-compose': ['--no-sample', '--provisioners', '{provisioner_yaml}'],
+    'score-k8s': ['--no-sample', '--provisioners', '{provisioner_yaml}']
+}
+
 def get_provisioners(root_dir):
     provisioners_dir = os.path.join(root_dir, 'provisioners')
     if not os.path.exists(provisioners_dir):
@@ -205,8 +210,31 @@ def run_provisioner_tests(root_dir, provisioner_name):
             continue
 
         # Run init
-        cmd_init = [tool_name, 'init', '--no-sample', '--provisioners', provisioner_yaml]
+        init_flags = PLATFORM_INIT_FLAGS.get(tool_name, [])
+        cmd_init = [tool_name, 'init']
         
+        for flag in init_flags:
+            if flag == '{provisioner_yaml}':
+                cmd_init.append(provisioner_yaml)
+            else:
+                cmd_init.append(flag)
+        
+        if platform == 'k8s':
+            patches_dir = os.path.join(root_dir, 'patches')
+            if os.path.isdir(patches_dir):
+                patch_files = sorted(glob.glob(os.path.join(patches_dir, '*.tpl')))
+                test_env = os.environ.get('TEST_ENV', 'dev')
+                
+                for patch_file in patch_files:
+                    base_name = os.path.basename(patch_file)
+                    if test_env == 'dev' and 'prod' in base_name:
+                        continue
+                    if test_env == 'prod' and 'dev' in base_name:
+                        continue
+                        
+                    cmd_init.extend(['--patch-templates', patch_file])
+        
+        print(f"DEBUG: Running init command: {' '.join(cmd_init)}")
         try:
             subprocess.check_output(cmd_init, cwd=platform_test_dir, stderr=subprocess.STDOUT)
         except subprocess.CalledProcessError as e:

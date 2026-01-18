@@ -1,0 +1,34 @@
+{{- range $i, $m := .Manifests }}
+{{- if eq $m.kind "Deployment" }}
+
+- op: set
+  path: {{ $i }}.metadata.labels
+  value:
+    app: {{ $m.metadata.name }}
+
+- op: set
+  path: {{ $i }}.spec.template.metadata.labels
+  value:
+    app: {{ $m.metadata.name }}
+
+- op: set
+  path: {{ $i }}.spec.template.spec.nodeSelector
+  value:
+    node-group: dev
+
+- op: set
+  path: {{ $i }}.metadata.annotations
+  value:
+    reloader.stakater.com/auto: "true"
+
+{{- range $cname, $_ := $m.spec.template.spec.containers }}
+- op: delete
+  path: {{ $i }}.spec.replicas
+
+- op: delete
+  path: {{ $i }}.spec.template.spec.containers.{{ $cname }}.env
+{{- end }}
+
+{{- end }}
+
+{{- end }}
