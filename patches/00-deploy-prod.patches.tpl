@@ -65,4 +65,13 @@
 
 {{- end }}
 
+{{- if eq $m.kind "CronJob" }}
+
+- op: set
+  path: {{ $i }}.spec.jobTemplate.spec.template.spec.nodeSelector
+  value:
+    node-group: ap-south-1b
+
+{{- end }}
+
 {{- end }}

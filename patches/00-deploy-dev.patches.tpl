@@ -39,4 +39,13 @@
 
 {{- end }}
 
+{{- if eq $m.kind "CronJob" }}
+
+- op: set
+  path: {{ $i }}.spec.jobTemplate.spec.template.spec.nodeSelector
+  value:
+    node-group: dev
+
+{{- end }}
+
 {{- end }}
