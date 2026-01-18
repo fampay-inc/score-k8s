@@ -11,6 +11,13 @@
   value:
     app: {{ $m.metadata.name }}
 
+- op: delete
+  path: {{ $i }}.spec.selector.matchLabels.app.kubernetes.io/instance
+
+- op: set
+  path: {{ $i }}.spec.selector.matchLabels.app
+  value: {{ $m.metadata.name }}
+
 - op: set
   path: {{ $i }}.spec.template.spec.nodeSelector
   value:

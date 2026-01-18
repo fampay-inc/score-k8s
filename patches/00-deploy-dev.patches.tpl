@@ -11,6 +11,13 @@
   value:
     app: {{ $m.metadata.name }}
 
+- op: delete
+  path: {{ $i }}.spec.selector.matchLabels
+
+- op: set
+  path: {{ $i }}.spec.selector.matchLabels.app
+  value: {{ $m.metadata.name }}
+
 - op: set
   path: {{ $i }}.spec.template.spec.nodeSelector
   value:
@@ -27,6 +34,7 @@
 
 - op: delete
   path: {{ $i }}.spec.template.spec.containers.{{ $cname }}.env
+
 {{- end }}
 
 {{- end }}
