@@ -1,20 +1,12 @@
 ---
-apiVersion: external-secrets.io/v1beta1
-kind: SecretStore
+apiVersion: v1
+kind: ServiceAccount
 metadata:
     annotations:
-        k8s.score.dev/resource-uid: sm-secretstore.default#halfblood-grpc.sm-secretstore
-    name: test-sm-secretstore
+        eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/halfblood-grpc-sa
+        k8s.score.dev/resource-uid: service-account.default#halfblood-grpc.sa
+    name: test-sa
     namespace: test
-spec:
-    provider:
-        aws:
-            auth:
-                jwt:
-                    serviceAccountRef:
-                        name: test-sa
-            region: ap-south-1
-            service: SecretsManager
 ---
 apiVersion: v1
 kind: Service
@@ -32,7 +24,7 @@ spec:
           protocol: TCP
           targetPort: 6005
     selector:
-        app.kubernetes.io/instance: halfblood-grpc-d8ac2a7fcd
+        app.kubernetes.io/instance: halfblood-grpc-{Guid}
     type: NodePort
 status:
     loadBalancer: {}
@@ -49,7 +41,7 @@ metadata:
 spec:
     selector:
         matchLabels:
-            app.kubernetes.io/instance: halfblood-grpc-d8ac2a7fcd
+            app.kubernetes.io/instance: halfblood-grpc-{Guid}
     strategy: {}
     template:
         metadata:

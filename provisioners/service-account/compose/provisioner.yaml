@@ -1,0 +1,9 @@
+- uri: template://default/service-account
+  type: service-account
+  description: Provisions a service-account for compose (no-op)
+  init: |
+    data: {{ .Params.data | default dict | toJson }}
+  outputs: |
+    name: {{ .State.name }}
+  state: |
+    name: {{ .SourceWorkload }}-service-account
