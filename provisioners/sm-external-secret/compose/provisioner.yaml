@@ -1,0 +1,9 @@
+- uri: template://default/sm-external-secret
+  type: sm-external-secret
+  description: Provisions a sm-external-secret for compose (no-op)
+  init: |
+    data: {{ .Params.data | default dict | toJson }}
+  outputs: |
+    name: {{ .State.name }}
+  state: |
+    name: {{ .SourceWorkload }}-sm-external-secret

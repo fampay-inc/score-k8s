@@ -1,0 +1,110 @@
+---
+apiVersion: external-secrets.io/v1beta1
+kind: SecretStore
+metadata:
+    annotations:
+        k8s.score.dev/resource-uid: sm-external-secret.default#halfblood-grpc.db-credentials
+    name: test-sm-secretstore
+    namespace: test
+spec:
+    provider:
+        aws:
+            auth:
+                jwt:
+                    serviceAccountRef:
+                        name: test-sa
+            region: ap-south-1
+            service: SecretsManager
+---
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata:
+    annotations:
+        k8s.score.dev/resource-uid: sm-external-secret.default#halfblood-grpc.db-credentials
+    name: db-credentials-es
+    namespace: test
+spec:
+    data:
+        - remoteRef:
+            key: /hb/POSTGRES_DB
+          secretKey: POSTGRES_DB
+        - remoteRef:
+            key: /hb/POSTGRES_PASSWORD
+          secretKey: POSTGRES_PASSWORD
+        - remoteRef:
+            key: /hb/POSTGRES_USER
+          secretKey: POSTGRES_USER
+    refreshInterval: 24h
+    secretStoreRef:
+        kind: SecretStore
+        name: test-sm-secretstore
+    target:
+        creationPolicy: Owner
+        name: db-credentials
+---
+apiVersion: v1
+kind: Service
+metadata:
+    annotations:
+        k8s.score.dev/workload-name: halfblood-grpc
+    labels:
+        app: halfblood-grpc
+    name: halfblood-grpc
+    namespace: test
+spec:
+    ports:
+        - name: grpc
+          port: 6005
+          protocol: TCP
+          targetPort: 6005
+    selector:
+        app.kubernetes.io/instance: halfblood-grpc-{Guid}
+    type: NodePort
+status:
+    loadBalancer: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    annotations:
+        reloader.stakater.com/auto: "true"
+    labels:
+        app: halfblood-grpc
+    name: halfblood-grpc
+    namespace: test
+spec:
+    selector:
+        matchLabels:
+            app.kubernetes.io/instance: halfblood-grpc-{Guid}
+    strategy: {}
+    template:
+        metadata:
+            annotations:
+                k8s.score.dev/workload-name: halfblood-grpc
+            labels:
+                app: halfblood-grpc
+        spec:
+            containers:
+                - envFrom:
+                    - secretRef:
+                        name: db-credentials
+                  image: foobar
+                  livenessProbe:
+                    httpGet:
+                        path: /health
+                        port: 3000
+                  name: halfblood-grpc
+                  readinessProbe:
+                    httpGet:
+                        path: /health
+                        port: 3000
+                  resources:
+                    limits:
+                        cpu: 500m
+                        memory: 200Mi
+                    requests:
+                        cpu: 500m
+                        memory: 200Mi
+            nodeSelector:
+                node-group: dev
+status: {}
