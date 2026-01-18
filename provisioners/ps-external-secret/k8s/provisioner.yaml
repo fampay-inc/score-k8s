@@ -1,0 +1,44 @@
+- uri: template://default/ps-external-secret
+  type: ps-external-secret
+  description: Provisions an ExternalSecret and SecretStore using SSM Parameter Store
+  init: |
+    name: {{ .Params.name }}
+    data: {{ .Params.data | default dict | toJson }}
+    secretStoreRef: {{ .Params.secretStoreRef | default (printf "%s-ps-secretstore" .Namespace) }}
+    serviceAccountName: {{ .Params.serviceAccountName | default (printf "%s-sa" .Namespace) }}
+  manifests: |
+    - apiVersion: external-secrets.io/v1beta1
+      kind: SecretStore
+      metadata:
+        name: {{ .Init.secretStoreRef }}
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      spec:
+        provider:
+          aws:
+            region: ap-south-1
+            service: ParameterStore
+            auth:
+              jwt:
+                serviceAccountRef:
+                  name: {{ .Init.serviceAccountName }}
+    - apiVersion: external-secrets.io/v1beta1
+      kind: ExternalSecret
+      metadata:
+        name: {{ .Init.name }}-es
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      spec:
+        refreshInterval: 24h
+        secretStoreRef:
+          name: {{ .Init.secretStoreRef }}
+          kind: SecretStore
+        target:
+          name: {{ .Init.name }}
+          creationPolicy: Owner
+        data:
+          {{- range $k, $v := .Init.data }}
+          - secretKey: {{ $k }}
+            remoteRef:
+              key: {{ $v }}
+          {{- end }}
