@@ -1,0 +1,16 @@
+- uri: template://default/service-account
+  type: service-account
+  description: Provisions a ServiceAccount
+  init: |
+    name: {{ .Params.name | default (printf "%s-sa" .Namespace) }}
+    roleArn: {{ .Params.roleArn }}
+  manifests: |
+    - apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: {{ .Init.name }}
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+          eks.amazonaws.com/role-arn: {{ .Init.roleArn }}
+  state: |
+    name: {{ .Init.name }}
