@@ -1,0 +1,9 @@
+- uri: template://default/service-monitor
+  type: service-monitor
+  description: Provisions a service-monitor for compose (no-op)
+  init: |
+    data: {{ .Params.data | default dict | toJson }}
+  outputs: |
+    name: {{ .State.name }}
+  state: |
+    name: {{ .SourceWorkload }}-service-monitor

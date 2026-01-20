@@ -1,0 +1,31 @@
+- uri: template://default/service-monitor
+  type: service-monitor
+  description: Provisions a ServiceMonitor
+  init: |
+    name: {{ .Params.name | default (printf "%s-sm" .SourceWorkload) }}
+    path: {{ .Params.path | default "/metrics" }}
+    port: {{ .Params.port | default "metric" }}
+    interval: {{ .Params.interval | default "15s" }}
+    scheme: {{ .Params.scheme | default "http" }}
+  manifests: |
+    - apiVersion: monitoring.coreos.com/v1
+      kind: ServiceMonitor
+      metadata:
+        name: {{ .Init.name }}
+        namespace: monitoring
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      spec:
+        namespaceSelector:
+          matchNames:
+            - {{ .Namespace }}
+        endpoints:
+          - path: {{ .Init.path }}
+            port: {{ .Init.port }}
+            interval: {{ .Init.interval }}
+            scheme: {{ .Init.scheme }}
+        selector:
+          matchLabels:
+            app: {{ .SourceWorkload }}
+  state: |
+    name: {{ .Init.name }}
