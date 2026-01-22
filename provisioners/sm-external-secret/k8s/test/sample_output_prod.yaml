@@ -1,4 +1,11 @@
 ---
+apiVersion: v1
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
 apiVersion: external-secrets.io/v1beta1
 kind: SecretStore
 metadata:
@@ -24,16 +31,9 @@ metadata:
     name: db-credentials-es
     namespace: test
 spec:
-    data:
-        - remoteRef:
-            key: /hb/POSTGRES_DB
-          secretKey: POSTGRES_DB
-        - remoteRef:
-            key: /hb/POSTGRES_PASSWORD
-          secretKey: POSTGRES_PASSWORD
-        - remoteRef:
-            key: /hb/POSTGRES_USER
-          secretKey: POSTGRES_USER
+    dataFrom:
+        - extract:
+            key: db-credentials
     refreshInterval: 24h
     secretStoreRef:
         kind: SecretStore
@@ -41,6 +41,12 @@ spec:
     target:
         creationPolicy: Owner
         name: db-credentials
+        template:
+            data:
+                POSTGRES_DB: /hb/POSTGRES_DB
+                POSTGRES_PASSWORD: /hb/POSTGRES_PASSWORD
+                POSTGRES_USER: /hb/POSTGRES_USER
+            type: Opaque
 ---
 apiVersion: v1
 kind: Service
@@ -76,7 +82,11 @@ spec:
     selector:
         matchLabels:
             app: halfblood-grpc
-    strategy: {}
+    strategy:
+        rollingUpdate:
+            maxSurge: 2
+            maxUnavailable: 0
+        type: RollingUpdate
     template:
         metadata:
             annotations:
@@ -84,11 +94,25 @@ spec:
             labels:
                 app: halfblood-grpc
         spec:
+            affinity:
+                podAntiAffinity:
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                        - labelSelector:
+                            matchLabels:
+                                app: halfblood-grpc
+                          topologyKey: kubernetes.io/hostname
             containers:
                 - envFrom:
                     - secretRef:
                         name: db-credentials
                   image: foobar
+                  lifecycle:
+                    preStop:
+                        exec:
+                            command:
+                                - /bin/sh
+                                - -c
+                                - sleep 30
                   livenessProbe:
                     httpGet:
                         path: /health
@@ -106,5 +130,5 @@ spec:
                         cpu: 500m
                         memory: 200Mi
             nodeSelector:
-                node-group: dev
+                node-group: ap-south-1b
 status: {}

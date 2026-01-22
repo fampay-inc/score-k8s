@@ -1,16 +1,19 @@
 ---
-apiVersion: policy/v1
-kind: PodDisruptionBudget
+apiVersion: v1
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
+apiVersion: v1
+kind: ServiceAccount
 metadata:
     annotations:
-        k8s.score.dev/resource-uid: pdb.default#halfblood-grpc.pdb
-    name: halfblood-grpc-pdb
+        eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/halfblood-grpc-sa
+        k8s.score.dev/resource-uid: service-account.default#halfblood-grpc.sa
+    name: test-sa
     namespace: test
-spec:
-    minAvailable: 70%
-    selector:
-        matchLabels:
-            app: halfblood-grpc
 ---
 apiVersion: v1
 kind: Service

@@ -1,20 +1,20 @@
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: v1
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
 metadata:
     annotations:
-        k8s.score.dev/resource-uid: service-monitor.default#halfblood-grpc.service-monitor
-    name: halfblood-grpc-sm
+        k8s.score.dev/resource-uid: pdb.default#halfblood-grpc.pdb
+    name: halfblood-grpc-pdb
     namespace: test
 spec:
-    endpoints:
-        - interval: 15s
-          path: /metrics
-          port: metric
-          scheme: http
-    namespaceSelector:
-        matchNames:
-            - test
+    minAvailable: 70%
     selector:
         matchLabels:
             app: halfblood-grpc
@@ -53,7 +53,11 @@ spec:
     selector:
         matchLabels:
             app: halfblood-grpc
-    strategy: {}
+    strategy:
+        rollingUpdate:
+            maxSurge: 2
+            maxUnavailable: 0
+        type: RollingUpdate
     template:
         metadata:
             annotations:
@@ -61,9 +65,23 @@ spec:
             labels:
                 app: halfblood-grpc
         spec:
+            affinity:
+                podAntiAffinity:
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                        - labelSelector:
+                            matchLabels:
+                                app: halfblood-grpc
+                          topologyKey: kubernetes.io/hostname
             containers:
                 - envFrom: []
                   image: foobar
+                  lifecycle:
+                    preStop:
+                        exec:
+                            command:
+                                - /bin/sh
+                                - -c
+                                - sleep 30
                   livenessProbe:
                     httpGet:
                         path: /health
@@ -81,5 +99,5 @@ spec:
                         cpu: 500m
                         memory: 200Mi
             nodeSelector:
-                node-group: dev
+                node-group: ap-south-1b
 status: {}

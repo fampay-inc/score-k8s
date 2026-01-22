@@ -1,30 +1,21 @@
 ---
-apiVersion: batch/v1
-kind: CronJob
+apiVersion: v1
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
+apiVersion: v1
+data:
+    DGN: DEV
+    SERVER_PORT: "3000"
+kind: ConfigMap
 metadata:
     annotations:
-        k8s.score.dev/resource-uid: cronjob.default#halfblood-grpc.cronjob
-    name: halfblood-grpc-cronjob
+        k8s.score.dev/resource-uid: configmap.default#halfblood-grpc.config
+    name: hb-grpc-config
     namespace: test
-spec:
-    jobTemplate:
-        spec:
-            template:
-                metadata:
-                    labels:
-                        app: halfblood-grpc
-                spec:
-                    containers:
-                        - envFrom: []
-                          image: foobar:migrate
-                          imagePullPolicy: Always
-                          name: halfblood-grpc-cronjob
-                    nodeSelector:
-                        node-group: dev
-                    restartPolicy: Never
-                    serviceAccountName: halfblood-grpc-sa
-    schedule: '* * * * *'
-    suspend: true
 ---
 apiVersion: v1
 kind: Service
@@ -69,7 +60,9 @@ spec:
                 app: halfblood-grpc
         spec:
             containers:
-                - envFrom: []
+                - envFrom:
+                    - configMapRef:
+                        name: hb-grpc-config
                   image: foobar
                   livenessProbe:
                     httpGet:

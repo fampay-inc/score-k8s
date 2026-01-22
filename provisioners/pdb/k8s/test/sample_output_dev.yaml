@@ -1,14 +1,23 @@
 ---
 apiVersion: v1
-data:
-    DGN: DEV
-    SERVER_PORT: "3000"
-kind: ConfigMap
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
 metadata:
     annotations:
-        k8s.score.dev/resource-uid: configmap.default#halfblood-grpc.config
-    name: hb-grpc-config
+        k8s.score.dev/resource-uid: pdb.default#halfblood-grpc.pdb
+    name: halfblood-grpc-pdb
     namespace: test
+spec:
+    minAvailable: 70%
+    selector:
+        matchLabels:
+            app: halfblood-grpc
 ---
 apiVersion: v1
 kind: Service
@@ -53,9 +62,7 @@ spec:
                 app: halfblood-grpc
         spec:
             containers:
-                - envFrom:
-                    - configMapRef:
-                        name: hb-grpc-config
+                - envFrom: []
                   image: foobar
                   livenessProbe:
                     httpGet:

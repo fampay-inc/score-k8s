@@ -3,6 +3,7 @@
   description: Provisions an ExternalSecret and SecretStore using SSM Parameter Store
   init: |
     name: {{ .Params.name }}
+    key: {{ .Params.key | default (printf "%s-sm-secretstore" .Namespace) }}
     data: {{ .Params.data | default dict | toJson }}
     secretStoreRef: {{ .Params.secretStoreRef | default (printf "%s-sm-secretstore" .Namespace) }}
     serviceAccountName: {{ .Params.serviceAccountName | default (printf "%s-sa" .Namespace) }}
@@ -36,9 +37,12 @@
         target:
           name: {{ .Init.name }}
           creationPolicy: Owner
-        data:
-          {{- range $k, $v := .Init.data }}
-          - secretKey: {{ $k }}
-            remoteRef:
-              key: {{ $v }}
-          {{- end }}
+          template:
+            type: Opaque
+            data:
+              {{- range $k, $v := .Init.data }}
+              {{ $k }}: {{ $v }}
+              {{- end }}
+        dataFrom:
+          - extract:
+              key: {{ .Init.name }}

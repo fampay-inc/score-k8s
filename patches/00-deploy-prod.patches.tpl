@@ -12,7 +12,7 @@
     app: {{ $m.metadata.name }}
 
 - op: delete
-  path: {{ $i }}.spec.selector.matchLabels.app.kubernetes.io/instance
+  path: {{ $i }}.spec.selector.matchLabels
 
 - op: set
   path: {{ $i }}.spec.selector.matchLabels.app

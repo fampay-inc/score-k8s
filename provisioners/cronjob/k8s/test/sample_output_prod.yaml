@@ -1,0 +1,117 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+    annotations:
+        k8s.score.dev/resource-uid: cronjob.default#halfblood-grpc.cronjob
+    name: halfblood-grpc-cronjob
+    namespace: test
+spec:
+    jobTemplate:
+        spec:
+            template:
+                metadata:
+                    labels:
+                        app: halfblood-grpc
+                spec:
+                    containers:
+                        - envFrom: []
+                          image: foobar:migrate
+                          imagePullPolicy: Always
+                          name: halfblood-grpc-cronjob
+                    nodeSelector:
+                        node-group: ap-south-1b
+                    restartPolicy: Never
+                    serviceAccountName: halfblood-grpc-sa
+    schedule: '* * * * *'
+    suspend: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+    annotations:
+        k8s.score.dev/workload-name: halfblood-grpc
+    labels:
+        app: halfblood-grpc
+    name: halfblood-grpc
+    namespace: test
+spec:
+    ports:
+        - name: grpc
+          port: 6005
+          protocol: TCP
+          targetPort: 6005
+    selector:
+        app: halfblood-grpc
+    type: NodePort
+status:
+    loadBalancer: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    annotations:
+        reloader.stakater.com/auto: "true"
+    labels:
+        app: halfblood-grpc
+    name: halfblood-grpc
+    namespace: test
+spec:
+    selector:
+        matchLabels:
+            app: halfblood-grpc
+    strategy:
+        rollingUpdate:
+            maxSurge: 2
+            maxUnavailable: 0
+        type: RollingUpdate
+    template:
+        metadata:
+            annotations:
+                k8s.score.dev/workload-name: halfblood-grpc
+            labels:
+                app: halfblood-grpc
+        spec:
+            affinity:
+                podAntiAffinity:
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                        - labelSelector:
+                            matchLabels:
+                                app: halfblood-grpc
+                          topologyKey: kubernetes.io/hostname
+            containers:
+                - envFrom: []
+                  image: foobar
+                  lifecycle:
+                    preStop:
+                        exec:
+                            command:
+                                - /bin/sh
+                                - -c
+                                - sleep 30
+                  livenessProbe:
+                    httpGet:
+                        path: /health
+                        port: 3000
+                  name: halfblood-grpc
+                  readinessProbe:
+                    httpGet:
+                        path: /health
+                        port: 3000
+                  resources:
+                    limits:
+                        cpu: 500m
+                        memory: 200Mi
+                    requests:
+                        cpu: 500m
+                        memory: 200Mi
+            nodeSelector:
+                node-group: ap-south-1b
+status: {}
