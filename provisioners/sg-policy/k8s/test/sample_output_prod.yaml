@@ -1,20 +1,26 @@
 ---
-apiVersion: external-secrets.io/v1beta1
-kind: SecretStore
+apiVersion: v1
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
+apiVersion: vpcresources.k8s.aws/v1beta1
+kind: SecurityGroupPolicy
 metadata:
     annotations:
-        k8s.score.dev/resource-uid: sm-secretstore.default#halfblood-grpc.sm-secretstore
-    name: test-sm-secretstore
+        k8s.score.dev/resource-uid: sg-policy.default#halfblood-grpc.sg-policy
+    name: halfblood-grpc-sg-policy
     namespace: test
 spec:
-    provider:
-        aws:
-            auth:
-                jwt:
-                    serviceAccountRef:
-                        name: test-sa
-            region: ap-south-1
-            service: SecretsManager
+    podSelector:
+        matchLabels:
+            app: halfblood-grpc
+    securityGroups:
+        groupIds:
+            - sg-0123456789
+            - sg-9876543210
 ---
 apiVersion: v1
 kind: Service
@@ -50,7 +56,11 @@ spec:
     selector:
         matchLabels:
             app: halfblood-grpc
-    strategy: {}
+    strategy:
+        rollingUpdate:
+            maxSurge: 2
+            maxUnavailable: 0
+        type: RollingUpdate
     template:
         metadata:
             annotations:
@@ -58,9 +68,23 @@ spec:
             labels:
                 app: halfblood-grpc
         spec:
+            affinity:
+                podAntiAffinity:
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                        - labelSelector:
+                            matchLabels:
+                                app: halfblood-grpc
+                          topologyKey: kubernetes.io/hostname
             containers:
                 - envFrom: []
                   image: foobar
+                  lifecycle:
+                    preStop:
+                        exec:
+                            command:
+                                - /bin/sh
+                                - -c
+                                - sleep 30
                   livenessProbe:
                     httpGet:
                         path: /health
@@ -78,5 +102,5 @@ spec:
                         cpu: 500m
                         memory: 200Mi
             nodeSelector:
-                node-group: dev
+                node-group: ap-south-1b
 status: {}

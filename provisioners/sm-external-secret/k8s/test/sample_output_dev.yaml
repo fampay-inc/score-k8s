@@ -1,19 +1,52 @@
 ---
-apiVersion: autoscaling/v1
-kind: HorizontalPodAutoscaler
+apiVersion: v1
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
+apiVersion: external-secrets.io/v1beta1
+kind: SecretStore
 metadata:
     annotations:
-        k8s.score.dev/resource-uid: hpa.default#halfblood-grpc.hpa
-    name: halfblood-grpc-hpa
+        k8s.score.dev/resource-uid: sm-external-secret.default#halfblood-grpc.db-credentials
+    name: test-sm-secretstore
     namespace: test
 spec:
-    maxReplicas: 16
-    minReplicas: 4
-    scaleTargetRef:
-        apiVersion: apps/v1
-        kind: Deployment
-        name: halfblood-grpc
-    targetCPUUtilizationPercentage: 70
+    provider:
+        aws:
+            auth:
+                jwt:
+                    serviceAccountRef:
+                        name: test-sa
+            region: ap-south-1
+            service: SecretsManager
+---
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata:
+    annotations:
+        k8s.score.dev/resource-uid: sm-external-secret.default#halfblood-grpc.db-credentials
+    name: db-credentials-es
+    namespace: test
+spec:
+    dataFrom:
+        - extract:
+            key: db-credentials
+    refreshInterval: 24h
+    secretStoreRef:
+        kind: SecretStore
+        name: test-sm-secretstore
+    target:
+        creationPolicy: Owner
+        name: db-credentials
+        template:
+            data:
+                POSTGRES_DB: /hb/POSTGRES_DB
+                POSTGRES_PASSWORD: /hb/POSTGRES_PASSWORD
+                POSTGRES_USER: /hb/POSTGRES_USER
+            type: Opaque
 ---
 apiVersion: v1
 kind: Service
@@ -58,7 +91,9 @@ spec:
                 app: halfblood-grpc
         spec:
             containers:
-                - envFrom: []
+                - envFrom:
+                    - secretRef:
+                        name: db-credentials
                   image: foobar
                   livenessProbe:
                     httpGet:

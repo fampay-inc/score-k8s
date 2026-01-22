@@ -1,10 +1,17 @@
 ---
+apiVersion: v1
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
 apiVersion: external-secrets.io/v1beta1
 kind: SecretStore
 metadata:
     annotations:
-        k8s.score.dev/resource-uid: ps-external-secret.default#halfblood-grpc.auth-tokens
-    name: test-ps-secretstore
+        k8s.score.dev/resource-uid: sm-secretstore.default#halfblood-grpc.sm-secretstore
+    name: test-sm-secretstore
     namespace: test
 spec:
     provider:
@@ -14,33 +21,7 @@ spec:
                     serviceAccountRef:
                         name: test-sa
             region: ap-south-1
-            service: ParameterStore
----
-apiVersion: external-secrets.io/v1beta1
-kind: ExternalSecret
-metadata:
-    annotations:
-        k8s.score.dev/resource-uid: ps-external-secret.default#halfblood-grpc.auth-tokens
-    name: auth-tokens-es
-    namespace: test
-spec:
-    data:
-        - remoteRef:
-            key: /hb/AUTH_TOKEN_PUBLIC_KEY
-          secretKey: AUTH_TOKEN_PUBLIC_KEY
-        - remoteRef:
-            key: /hb/MYSPACE_AUTH_TOKEN
-          secretKey: MYSPACE_AUTH_TOKEN
-        - remoteRef:
-            key: /hb/SENTRY_DSN
-          secretKey: SENTRY_DSN
-    refreshInterval: 24h
-    secretStoreRef:
-        kind: SecretStore
-        name: test-ps-secretstore
-    target:
-        creationPolicy: Owner
-        name: auth-tokens
+            service: SecretsManager
 ---
 apiVersion: v1
 kind: Service
@@ -76,7 +57,11 @@ spec:
     selector:
         matchLabels:
             app: halfblood-grpc
-    strategy: {}
+    strategy:
+        rollingUpdate:
+            maxSurge: 2
+            maxUnavailable: 0
+        type: RollingUpdate
     template:
         metadata:
             annotations:
@@ -84,11 +69,23 @@ spec:
             labels:
                 app: halfblood-grpc
         spec:
+            affinity:
+                podAntiAffinity:
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                        - labelSelector:
+                            matchLabels:
+                                app: halfblood-grpc
+                          topologyKey: kubernetes.io/hostname
             containers:
-                - envFrom:
-                    - secretRef:
-                        name: auth-tokens
+                - envFrom: []
                   image: foobar
+                  lifecycle:
+                    preStop:
+                        exec:
+                            command:
+                                - /bin/sh
+                                - -c
+                                - sleep 30
                   livenessProbe:
                     httpGet:
                         path: /health
@@ -106,5 +103,5 @@ spec:
                         cpu: 500m
                         memory: 200Mi
             nodeSelector:
-                node-group: dev
+                node-group: ap-south-1b
 status: {}

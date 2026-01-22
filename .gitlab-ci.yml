@@ -6,14 +6,21 @@ variables:
 
 provisioners_tests:
   stage: test
-  image: python:3.11
+  image: 661238243294.dkr.ecr.ap-south-1.amazonaws.com/gitlab-runner-ci:latest
   tags:
     - uat-eks
 
+  parallel:
+    matrix:
+      - TEST_ENV: dev
+      - TEST_ENV: prod
+
   rules:
-    - changes:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - patches/**/*
         - provisioners/**/*
-        - Makefile
+        - Justfile
         - .gitlab-ci.yml
       when: always
     - when: never
@@ -37,4 +44,4 @@ provisioners_tests:
     - score-k8s --version
 
   script:
-    - make test
+    - just test

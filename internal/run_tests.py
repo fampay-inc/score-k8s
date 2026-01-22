@@ -21,7 +21,7 @@ PLATFORM_OUTPUT_MAP = {
 # Additional flags passed to the generate command
 PLATFORM_GENERATE_FLAGS = {
     "score-compose": ["--image", "foobar"],
-    "score-k8s": ["--image", "foobar", "--namespace", "test"]
+    "score-k8s": ["--image", "foobar", "--namespace", "test", "--generate-namespace"]
 }
 
 PLATFORM_INIT_FLAGS = {
@@ -74,15 +74,29 @@ def validate_provisioner(root_dir, provisioner_name):
     if not input_yamls:
             errors.append(f"No test input YAMLs found in {provisioner_name}/test")
     
+    target_env = os.environ.get('TEST_ENV')
+
     for input_yaml in input_yamls:
         base_name = os.path.basename(input_yaml)[:-5] # remove .yaml
         
         for platform in PLATFORMS:
             platform_test_dir = os.path.join(provisioner_path, platform, 'test')
-            output_yaml = os.path.join(platform_test_dir, f"{base_name}_output.yaml")
             
-            if not os.path.isfile(output_yaml):
-                errors.append(f"Missing output file for {base_name} in {platform}/test")
+            if platform == 'compose':
+                # Compose: expect single output file
+                output_yaml = os.path.join(platform_test_dir, f"{base_name}_output.yaml")
+                if not os.path.isfile(output_yaml):
+                    errors.append(f"Missing output file for {base_name} in {platform}/test. Expected {base_name}_output.yaml")
+            
+            elif platform == 'k8s':
+                # K8s: expect dev and prod output files
+                # If TEST_ENV is set, only check that one. Otherwise check both.
+                envs_to_check = [target_env] if target_env else ['dev', 'prod']
+                
+                for env in envs_to_check:
+                    output_file = os.path.join(platform_test_dir, f"{base_name}_output_{env}.yaml")
+                    if not os.path.isfile(output_file):
+                        errors.append(f"Missing {env} output file for {base_name} in {platform}/test. Expected {base_name}_output_{env}.yaml")
     
     return errors
 
@@ -124,7 +138,7 @@ def compare_outputs(expected_output, generated_output, expected_filename, genera
             
     return []
 
-def verify_provisioner_test_files(tool_name, provisioner_path, platform, errors):
+def verify_provisioner_test_files(tool_name, provisioner_path, platform, env, errors):
     shared_test_dir = os.path.join(provisioner_path, 'test')
     platform_test_dir = os.path.join(provisioner_path, platform, 'test')
     
@@ -168,8 +182,12 @@ def verify_provisioner_test_files(tool_name, provisioner_path, platform, errors)
             if os.path.exists(generated_file_path):
                 os.remove(generated_file_path)
 
-        # Compare with golden file
-        expected_output_file = os.path.join(platform_test_dir, base_name[:-5] + '_output.yaml')
+        # Determine expected output file based on platform/env
+        if env:
+            expected_output_file = os.path.join(platform_test_dir, base_name[:-5] + f'_output_{env}.yaml')
+        else:
+            expected_output_file = os.path.join(platform_test_dir, base_name[:-5] + '_output.yaml')
+
         if not os.path.isfile(expected_output_file):
             errors.append(f"Missing expected output file: {expected_output_file}")
             continue
@@ -182,7 +200,8 @@ def verify_provisioner_test_files(tool_name, provisioner_path, platform, errors)
                              f'Generated from {base_name}')
         
         if diff:
-            error_msg = f"Output mismatch for {base_name} ({platform}):\n" + "\n".join(diff)
+            error_suffix = f"({platform}, {env})" if env else f"({platform})"
+            error_msg = f"Output mismatch for {base_name} {error_suffix}:\n" + "\n".join(diff)
             errors.append(error_msg)
 
 def run_provisioner_tests(root_dir, provisioner_name):
@@ -209,47 +228,62 @@ def run_provisioner_tests(root_dir, provisioner_name):
         if not os.path.isdir(platform_test_dir):
             continue
 
-        # Run init
-        init_flags = PLATFORM_INIT_FLAGS.get(tool_name, [])
-        cmd_init = [tool_name, 'init']
+        # Determine environments to test
+        # k8s -> dev, prod (or specific TEST_ENV)
+        # compose -> single run (env=None)
         
-        for flag in init_flags:
-            if flag == '{provisioner_yaml}':
-                cmd_init.append(provisioner_yaml)
-            else:
-                cmd_init.append(flag)
-        
+        environments = []
         if platform == 'k8s':
-            patches_dir = os.path.join(root_dir, 'patches')
-            if os.path.isdir(patches_dir):
-                patch_files = sorted(glob.glob(os.path.join(patches_dir, '*.tpl')))
-                test_env = os.environ.get('TEST_ENV', 'dev')
-                
-                for patch_file in patch_files:
-                    base_name = os.path.basename(patch_file)
-                    if test_env == 'dev' and 'prod' in base_name:
-                        continue
-                    if test_env == 'prod' and 'dev' in base_name:
-                        continue
-                        
-                    cmd_init.extend(['--patch-templates', patch_file])
-        
-        print(f"DEBUG: Running init command: {' '.join(cmd_init)}")
-        try:
-            subprocess.check_output(cmd_init, cwd=platform_test_dir, stderr=subprocess.STDOUT)
-        except subprocess.CalledProcessError as e:
-            errors.append(f"Failed to run {tool_name} init in {platform_test_dir}: {e.output.decode()}")
-            continue
-        
-        try:
-            # 2. Generate yamls for `tool_name` and Verify against expected golden files
-            verify_provisioner_test_files(tool_name, provisioner_path, platform, errors)
-        
-        finally:
-            # Cleanup init state directory
-            dot_dir = os.path.join(platform_test_dir, f".{tool_name}")
-            if os.path.isdir(dot_dir):
-                shutil.rmtree(dot_dir)
+            target_env = os.environ.get('TEST_ENV')
+            if target_env:
+                environments = [target_env]
+            else:
+                environments = ['dev', 'prod']
+        else:
+            environments = [None]
+
+        for env in environments:
+            # Run init
+            init_flags = PLATFORM_INIT_FLAGS.get(tool_name, [])
+            cmd_init = [tool_name, 'init']
+            
+            for flag in init_flags:
+                if flag == '{provisioner_yaml}':
+                    cmd_init.append(provisioner_yaml)
+                else:
+                    cmd_init.append(flag)
+            
+            if platform == 'k8s' and env:
+                patches_dir = os.path.join(root_dir, 'patches')
+                if os.path.isdir(patches_dir):
+                    patch_files = sorted(glob.glob(os.path.join(patches_dir, '*.tpl')))
+                    
+                    for patch_file in patch_files:
+                        base_name = os.path.basename(patch_file)
+                        if env == 'dev' and 'prod' in base_name:
+                            continue
+                        if env == 'prod' and 'dev' in base_name:
+                            continue
+                            
+                        cmd_init.extend(['--patch-templates', patch_file])
+            
+            debug_env = env if env else "default"
+            print(f"DEBUG: Running init command for {platform}/{debug_env}: {' '.join(cmd_init)}")
+            try:
+                subprocess.check_output(cmd_init, cwd=platform_test_dir, stderr=subprocess.STDOUT)
+            except subprocess.CalledProcessError as e:
+                errors.append(f"Failed to run {tool_name} init in {platform_test_dir} for {debug_env}: {e.output.decode()}")
+                continue
+            
+            try:
+                # 2. Generate yamls for `tool_name` and Verify against expected golden files
+                verify_provisioner_test_files(tool_name, provisioner_path, platform, env, errors)
+            
+            finally:
+                # Cleanup init state directory
+                dot_dir = os.path.join(platform_test_dir, f".{tool_name}")
+                if os.path.isdir(dot_dir):
+                    shutil.rmtree(dot_dir)
 
     return errors
 
@@ -257,7 +291,8 @@ def main():
     script_dir = os.path.dirname(os.path.realpath(__file__))
     root_dir = os.path.dirname(script_dir)
     
-    print(f"{BOLD}Running tests in {root_dir}...{RESET}\n")
+    print(f"{BOLD}Running tests in {root_dir}...{RESET}")
+    print(f"TEST_ENV: {os.environ.get('TEST_ENV', 'unset (defaulting to all)')}\n")
 
     provisioners = get_provisioners(root_dir)
     if not provisioners:

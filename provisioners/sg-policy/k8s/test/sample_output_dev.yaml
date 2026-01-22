@@ -1,20 +1,26 @@
 ---
-apiVersion: external-secrets.io/v1beta1
-kind: SecretStore
+apiVersion: v1
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
+apiVersion: vpcresources.k8s.aws/v1beta1
+kind: SecurityGroupPolicy
 metadata:
     annotations:
-        k8s.score.dev/resource-uid: ps-secretstore.default#halfblood-grpc.ps-secretstore
-    name: test-ps-secretstore
+        k8s.score.dev/resource-uid: sg-policy.default#halfblood-grpc.sg-policy
+    name: halfblood-grpc-sg-policy
     namespace: test
 spec:
-    provider:
-        aws:
-            auth:
-                jwt:
-                    serviceAccountRef:
-                        name: test-sa
-            region: ap-south-1
-            service: ParameterStore
+    podSelector:
+        matchLabels:
+            app: halfblood-grpc
+    securityGroups:
+        groupIds:
+            - sg-0123456789
+            - sg-9876543210
 ---
 apiVersion: v1
 kind: Service
