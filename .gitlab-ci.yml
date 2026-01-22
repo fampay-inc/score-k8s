@@ -4,16 +4,9 @@ stages:
 variables:
   INSTALL_DIR: "$HOME/.score"
 
-provisioners_tests:
+.provisioners_test_template:
   stage: test
   image: 661238243294.dkr.ecr.ap-south-1.amazonaws.com/gitlab-runner-ci:latest
-  tags:
-    - uat-eks
-
-  parallel:
-    matrix:
-      - TEST_ENV: dev
-      - TEST_ENV: prod
 
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
@@ -45,3 +38,17 @@ provisioners_tests:
 
   script:
     - just test
+
+provisioners_tests_dev:
+  extends: .provisioners_test_template
+  tags:
+    - uat-eks
+  variables:
+    TEST_ENV: dev
+
+provisioners_tests_prod:
+  extends: .provisioners_test_template
+  tags:
+    - fmpy-eks
+  variables:
+    TEST_ENV: prod

@@ -21,15 +21,16 @@ ttdev-score/
 ├─ provisioners/
 │  ├─ configmap/
 │  │  ├─ test/
-│  │  │  └─ sample.yaml          # Input score.yaml file for testing
+│  │  │  └─ sample.yaml                 # Input score.yaml file for testing
 │  │  ├─ compose/
-│  │  │  └─ provisioner.yaml     # score-compose provisioner definition
+│  │  │  └─ provisioner.yaml            # score-compose provisioner definition
 │  │  │  ├─ test/
-│  │  │     └─ sample_output.yaml # Expected output for score-compose
+│  │  │  │  └─ sample_output.yaml        # Expected output for score-compose
 │  │  ├─ k8s/
-│  │  │  └─ provisioner.yaml     # score-k8s provisioner definition
+│  │  │  └─ provisioner.yaml            # score-k8s provisioner definition
 │  │  │  ├─ test/
-│  │  │     └─ sample_output.yaml # Expected output for score-k8s
+│  │  │  │  └─ sample_output_dev.yaml   # Expected output for score-k8s dev environment
+│  │  │  │  └─ sample_output_prod.yaml  # Expected output for score-k8s prod environment
 ```
 
 ### `internal/`
@@ -69,8 +70,16 @@ Once initialized, you can generate manifests from a `score.yaml` file.
 ```bash
 score-k8s generate --image foobar --namespace test score.yaml
 ```
+Or
+```bash
+score-k8s generate --image foobar --namespace test score.yaml
+```
 
 **Docker Compose:**
+```bash
+score-compose generate --image foobar --namespace test score.yaml
+```
+Or
 ```bash
 score-compose generate --image foobar --namespace test score.yaml
 ```
@@ -79,10 +88,11 @@ score-compose generate --image foobar --namespace test score.yaml
 
 **Run All Tests:**
 ```bash
-make test
+TEST_ENV=dev just test
+TEST_ENV=prod just test
 ```
 
 **Create New Provisioner:**
 ```bash
-make new_provisioner name=my-new-provisioner
+just new_provisioner my-new-provisioner
 ```
