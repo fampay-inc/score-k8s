@@ -1,12 +1,8 @@
 stages:
   - test
 
-variables:
-  INSTALL_DIR: "$HOME/.score"
-
 .provisioners_test_template:
   stage: test
-  image: 661238243294.dkr.ecr.ap-south-1.amazonaws.com/gitlab-runner-ci:latest
 
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
@@ -17,6 +13,9 @@ variables:
         - .gitlab-ci.yml
       when: always
     - when: never
+
+  variables:
+    INSTALL_DIR: "$HOME/.score"
 
   before_script:
     - python3 --version || true
@@ -30,7 +29,8 @@ variables:
         | tar xz
 
     - chmod +x score-compose score-k8s
-    - mkdir -p "$INSTALL_DIR" && mv score-compose score-k8s "$INSTALL_DIR"
+    - mkdir -p "$INSTALL_DIR"
+    - mv score-compose score-k8s "$INSTALL_DIR"
     - export PATH="$INSTALL_DIR:$PATH"
 
     - score-compose --version
@@ -41,6 +41,7 @@ variables:
 
 provisioners_tests_dev:
   extends: .provisioners_test_template
+  image: 661238243294.dkr.ecr.ap-south-1.amazonaws.com/gitlab-runner-ci:latest
   tags:
     - uat-eks
   variables:
@@ -48,6 +49,7 @@ provisioners_tests_dev:
 
 provisioners_tests_prod:
   extends: .provisioners_test_template
+  image: 092388028642.dkr.ecr.ap-south-1.amazonaws.com/gitlab-runner-ci:latest
   tags:
     - fmpy-eks
   variables:
