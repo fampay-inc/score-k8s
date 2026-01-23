@@ -2,6 +2,9 @@
 test:
   python3 internal/run_tests.py
 
+gold-test:
+  python3 tests/integration/golden/test_golden.py
+
 
 # Create a new provisioner
 new-provisioner name:
@@ -27,6 +30,7 @@ generate-k8s file image=default_image namespace=default_namespace:
     --provisioners provisioners/cronjob/k8s/provisioner.yaml \
     --provisioners provisioners/hpa/k8s/provisioner.yaml \
     --provisioners provisioners/pdb/k8s/provisioner.yaml \
+    --provisioners provisioners/pod-monitor/k8s/provisioner.yaml \
     --provisioners provisioners/ps-external-secret/k8s/provisioner.yaml \
     --provisioners provisioners/ps-secretstore/k8s/provisioner.yaml \
     --provisioners provisioners/service-account/k8s/provisioner.yaml \
@@ -36,7 +40,8 @@ generate-k8s file image=default_image namespace=default_namespace:
     --provisioners provisioners/sm-secretstore/k8s/provisioner.yaml \
     --patch-templates {{PATCH_ENV}} \
     --patch-templates patches/00-service.patches.tpl \
-    --patch-templates patches/01-secrets.patches.tpl
+    --patch-templates patches/01-secrets.patches.tpl \
+    --patch-templates patches/01-cron.patches.tpl
 
   score-k8s generate --image {{image}} --namespace {{namespace}} --generate-namespace {{file}}
 

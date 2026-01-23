@@ -4,9 +4,9 @@
   init: |
     nodeGroup: {{ .Params.nodeGroup | default "ap-south-1b" }}
     serviceAccountName: {{ .Params.serviceAccountName | default (printf "%s-sa" .SourceWorkload) }}
-    image: {{ .Params.image }}
+    image: {{ .Params.image | default "placeholder:migrate" }}
     name: {{ .Params.name | default (printf "%s-cronjob" .SourceWorkload) }}
-    schedule: {{ .Params.schedule | default (printf "%q" "* * * * *") }}
+    schedule: {{ .Params.schedule | default "* * * * *" | quote }}
   manifests: |
     - apiVersion: batch/v1
       kind: CronJob

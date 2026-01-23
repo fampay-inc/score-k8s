@@ -1,0 +1,77 @@
+apiVersion: score.dev/v1b1
+metadata:
+  name: halfblood-grpc
+  overrides:
+    deploymentParams:
+      nodeGroup: "nodegroup1"
+      strategy:
+        type: "Recreate"
+    serviceParams:
+      type: "ClusterIP"
+containers:
+  halfblood-grpc:
+    image: .
+    variables:
+      SERVER_PORT: "3000"
+      DGN: "DEV"
+    resources:
+      limits:
+        memory: "200Mi"
+        cpu: "500m"
+      requests:
+        memory: "200Mi"
+        cpu: "500m"
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: 3000
+    readinessProbe:
+      httpGet:
+        path: /health
+        port: 3000
+service:
+  ports:
+    grpc:
+      port: 6005
+      targetPort: 6005
+resources:
+  configmap:
+    type: configmap
+    params:
+      name: halfblood-grpc-cfmap
+      data:
+        SERVER_PORT: "3000"
+        DGN: "DEV"
+        KEY: "VALUE"
+  cronjob:
+    type: cronjob
+    params:
+      schedule: "* * * * *"
+  hpa:
+    type: hpa
+  pdb:
+    type: pdb
+  db-credentials:
+    type: sm-external-secret
+    params:
+      name: db-credentials
+      data:
+        POSTGRES_USER: "/hb/POSTGRES_USER"
+        POSTGRES_PASSWORD: "/hb/POSTGRES_PASSWORD"
+        POSTGRES_DB: "/hb/POSTGRES_DB"
+  auth-tokens:
+    type: ps-external-secret
+    params:
+      name: auth-tokens
+      data:
+        SENTRY_DSN: "/hb/SENTRY_DSN"
+        AUTH_TOKEN_PUBLIC_KEY: "/hb/AUTH_TOKEN_PUBLIC_KEY"
+        MYSPACE_AUTH_TOKEN: "/hb/MYSPACE_AUTH_TOKEN"
+  sg-policy:
+    type: sg-policy
+    params:
+      groupIds:
+        - sg-0123456789
+        - sg-9876543210
+  service-monitor:
+    type: service-monitor

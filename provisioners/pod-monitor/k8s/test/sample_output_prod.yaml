@@ -1,0 +1,103 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+    labels:
+        app.kubernetes.io/managed-by: score-k8s
+    name: test
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+    annotations:
+        k8s.score.dev/resource-uid: pod-monitor.default#halfblood-grpc.pod-monitor
+    name: halfblood-grpc-pm
+    namespace: test
+spec:
+    namespaceSelector:
+        matchNames:
+            - test
+    podMetricsEndpoints:
+        - interval: 15s
+          path: /metrics
+          port: metrics
+          scheme: http
+    selector:
+        matchLabels:
+            app: halfblood-grpc
+---
+apiVersion: v1
+kind: Service
+metadata:
+    annotations:
+        k8s.score.dev/workload-name: halfblood-grpc
+    labels:
+        app: halfblood-grpc
+    name: halfblood-grpc
+    namespace: test
+spec:
+    ports:
+        - name: grpc
+          port: 6005
+          protocol: TCP
+          targetPort: 6005
+    selector:
+        app: halfblood-grpc
+    type: NodePort
+status:
+    loadBalancer: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    annotations:
+        reloader.stakater.com/auto: "true"
+    labels:
+        app: halfblood-grpc
+    name: halfblood-grpc
+    namespace: test
+spec:
+    selector:
+        matchLabels:
+            app: halfblood-grpc
+    strategy:
+        rollingUpdate:
+            maxSurge: 2
+            maxUnavailable: 0
+        type: RollingUpdate
+    template:
+        metadata:
+            annotations:
+                k8s.score.dev/workload-name: halfblood-grpc
+            labels:
+                app: halfblood-grpc
+        spec:
+            affinity:
+                podAntiAffinity:
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                        - labelSelector:
+                            matchLabels:
+                                app: halfblood-grpc
+                          topologyKey: kubernetes.io/hostname
+            containers:
+                - envFrom: []
+                  image: foobar
+                  livenessProbe:
+                    httpGet:
+                        path: /health
+                        port: 3000
+                  name: halfblood-grpc
+                  readinessProbe:
+                    httpGet:
+                        path: /health
+                        port: 3000
+                  resources:
+                    limits:
+                        cpu: 500m
+                        memory: 200Mi
+                    requests:
+                        cpu: 500m
+                        memory: 200Mi
+            nodeSelector:
+                node-group: ap-south-1b
+status: {}

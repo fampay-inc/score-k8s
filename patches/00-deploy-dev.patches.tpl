@@ -1,6 +1,16 @@
 {{- range $i, $m := .Manifests }}
 {{- if eq $m.kind "Deployment" }}
 
+{{- $nodeGroup := "dev" }}
+
+{{- range $name, $spec := $.Workloads }}
+  {{- if eq $name $m.metadata.name }}
+    {{- with $spec.metadata.overrides.deploymentParams }}
+      {{- $nodeGroup = default "dev" .nodeGroup }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+
 - op: set
   path: {{ $i }}.metadata.labels
   value:
@@ -21,7 +31,7 @@
 - op: set
   path: {{ $i }}.spec.template.spec.nodeSelector
   value:
-    node-group: dev
+    node-group: {{ $nodeGroup }}
 
 - op: set
   path: {{ $i }}.metadata.annotations
@@ -29,6 +39,7 @@
     reloader.stakater.com/auto: "true"
 
 {{- range $cname, $_ := $m.spec.template.spec.containers }}
+
 - op: delete
   path: {{ $i }}.spec.replicas
 
@@ -41,10 +52,20 @@
 
 {{- if eq $m.kind "CronJob" }}
 
+{{- $nodeGroup := "dev" }}
+
+{{- range $name, $spec := $.Workloads }}
+  {{- if eq $name $m.metadata.labels.app }}
+    {{- with $spec.metadata.overrides.deploymentParams }}
+      {{- $nodeGroup = default "dev" .nodeGroup }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+
 - op: set
   path: {{ $i }}.spec.jobTemplate.spec.template.spec.nodeSelector
   value:
-    node-group: dev
+    node-group: {{ $nodeGroup }}
 
 {{- end }}
 
