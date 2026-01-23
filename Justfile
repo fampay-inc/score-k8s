@@ -22,7 +22,7 @@ PATCH_ENV := if TEST_ENV == "prod" {
 
 # Generate K8s manifests from a score file
 generate-k8s file image=default_image namespace=default_namespace:
-  score-k8s init \
+  score-k8s init --no-sample \
     --provisioners provisioners/configmap/k8s/provisioner.yaml \
     --provisioners provisioners/cronjob/k8s/provisioner.yaml \
     --provisioners provisioners/hpa/k8s/provisioner.yaml \
@@ -42,7 +42,7 @@ generate-k8s file image=default_image namespace=default_namespace:
 
 # Generate Compose manifests from a score file
 generate-compose file image=default_image:
-  score-compose init \
+  score-compose init --no-sample \
     --provisioners provisioners/configmap/compose/provisioner.yaml \
     --provisioners provisioners/cronjob/compose/provisioner.yaml \
     --provisioners provisioners/hpa/compose/provisioner.yaml \
