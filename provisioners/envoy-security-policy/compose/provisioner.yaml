@@ -1,0 +1,9 @@
+- uri: template://default/envoy-security-policy
+  type: envoy-security-policy
+  description: Provisions an EnvoySecurityPolicy for compose (no-op, EnvoySecurityPolicy is a k8s-only resource)
+  init: |
+    name: {{ .Params.name | default (printf "%s-envoy-security-policy" .SourceWorkload) }}
+  outputs: |
+    name: {{ .Init.name }}
+  state: |
+    name: {{ .Init.name }}

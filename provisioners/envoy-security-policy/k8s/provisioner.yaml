@@ -1,0 +1,42 @@
+- uri: template://default/envoy-security-policy
+  type: envoy-security-policy
+  description: Provisions an envoy-security-policy
+  init: |
+    name: {{ .Params.name | default (printf "%s-ext-auth" .Namespace) }}
+    hagridServiceName: {{ .Params.hagridServiceName | default "hagrid-v2-service" }}
+    hagridServicePort: {{ .Params.hagridServicePort | default 6000 }}
+    hagridServiceNamespace: {{ .Params.hagridServiceNamespace | default "prod-hagrid" }}
+    maxRequestBytes: {{ .Params.maxRequestBytes | default 2097152 | int }}
+    maxAge: {{ .Params.maxAge | default "86400s" }}
+  manifests: |
+    - apiVersion: gateway.envoyproxy.io/v1alpha1
+      kind: SecurityPolicy
+      metadata:
+        name: {{ .Init.name }}
+      spec:
+        targetSelectors:
+          - group: gateway.networking.k8s.io
+            kind: HTTPRoute
+            matchLabels:
+              security: {{ .Init.name }}-ext-auth-security-policy
+        cors:
+          allowOrigins:
+            - "https://*.famapp.in"
+            - "https://*.fampay.in"
+          allowMethods:
+            - "*"
+          allowHeaders:
+            - "*"
+          maxAge: {{ .Init.maxAge }}
+        extAuth:
+          bodyToExtAuth:
+            maxRequestBytes: "2097152"
+          grpc:
+            backendRefs:
+              - group: ''
+                kind: Service
+                name: {{ .Init.hagridServiceName }}
+                namespace: {{ .Init.hagridServiceNamespace }} 
+                port: {{ .Init.hagridServicePort }}
+  state: |
+    name: {{ .Init.name }}

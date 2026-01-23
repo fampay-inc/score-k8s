@@ -1,0 +1,9 @@
+- uri: template://default/envoy-backend
+  type: envoy-backend
+  description: Provisions an EnvoyBackend for compose (no-op, EnvoyBackend is a k8s-only resource)
+  init: |
+    name: {{ .Params.name | default (printf "%s-envoy-backend" .SourceWorkload) }}
+  outputs: |
+    name: {{ .Init.name }}
+  state: |
+    name: {{ .Init.name }}

@@ -1,0 +1,66 @@
+- uri: template://default/http-route
+  type: http-route
+  description: Provisions an HTTPRoute for Envoy Gateway with URL rewriting and optional header modifications
+  class: no-auth
+  init: |
+    name: {{ .Params.name | default (printf "%s-http-route" .SourceWorkload) }}
+    gatewayName: {{ .Params.gatewayName | default "envoy-gateway" }}
+    gatewayNamespace: {{ .Params.gatewayNamespace | default "envoy-gateway-system" }}
+
+    hostnames : {{ .Params.hostnames | default (list "hogwarts.famapp.in") | toJson }}
+    pathPrefix: {{ .Params.pathPrefix | default (printf "/%s/health" .WorkloadMetadata.serviceName) }}
+    pathType: {{ .Params.pathType | default "PathPrefix" }}
+    replacePrefixMatch: {{ .Params.replacePrefixMatch | default "/health" }}
+
+    forwardedPrefix: {{ .Params.forwardedPrefix | default "" }}
+    enableForwardedHeaders: {{ .Params.enableForwardedHeaders | default false | toJson }}
+    backendRefs: {{ .Params.backendRefs | default list | toJson }}
+
+    backendServiceName: {{ .Params.backendServiceName | default (printf "%s-service" .SourceWorkload) }}
+    backendServicePort: {{ .Params.backendServicePort | default 3000 | toJson }}
+
+  manifests: |
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: {{ .Init.name }}
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      spec:
+        parentRefs:
+          - group: gateway.networking.k8s.io
+            name: {{ .Init.gatewayName }}
+            kind: Gateway
+            namespace: {{ .Init.gatewayNamespace }}
+        hostnames:
+          {{- range .Init.hostnames }}
+          - {{ . | quote }}
+          {{- end }}
+        rules:
+          - matches:
+              - path:
+                  type: {{ .Init.pathType }}
+                  value: {{ .Init.pathPrefix }}
+            filters:
+              - type: URLRewrite
+                urlRewrite:
+                  path:
+                    type: ReplacePrefixMatch
+                    replacePrefixMatch: {{ .Init.replacePrefixMatch }}
+            backendRefs:
+              {{- if .Init.backendRefs }}
+              {{- range .Init.backendRefs }}
+              - kind: Service
+                name: {{ .name }}
+                port: {{ .port }}
+                {{- if .weight }}
+                weight: {{ .weight }}
+                {{- end }}
+              {{- end }}
+              {{- else }}
+              - kind: Service
+                name: {{ .Init.backendServiceName }}
+                port: {{ .Init.backendServicePort }}
+              {{- end }}
+  state: |
+    name: {{ .Init.name }}

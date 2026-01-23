@@ -1,0 +1,9 @@
+- uri: template://default/http-route
+  type: http-route
+  description: Provisions an HTTPRoute for compose (no-op, HTTPRoute is a k8s-only resource)
+  init: |
+    name: {{ .Params.name | default (printf "%s-http-route-auth" .SourceWorkload) }}
+  outputs: |
+    name: {{ .Init.name }}
+  state: |
+    name: {{ .Init.name }}
