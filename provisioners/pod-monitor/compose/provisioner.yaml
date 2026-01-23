@@ -1,0 +1,9 @@
+- uri: template://default/pod-monitor
+  type: pod-monitor
+  description: Provisions a pod-monitor for compose (no-op)
+  init: |
+    data: {{ .Params.data | default dict | toJson }}
+  outputs: |
+    name: {{ .State.name }}
+  state: |
+    name: {{ .SourceWorkload }}

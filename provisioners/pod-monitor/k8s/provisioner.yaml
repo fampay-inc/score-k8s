@@ -1,0 +1,31 @@
+- uri: template://default/pod-monitor
+  type: pod-monitor
+  description: Provisions a pod Monitor
+  init: |
+    name: {{ .Params.name | default (printf "%s-pm" .SourceWorkload) }}
+    path: {{ .Params.path | default "/metrics" }}
+    port: {{ .Params.port | default "metrics" }}
+    interval: {{ .Params.interval | default "15s" }}
+    scheme: {{ .Params.scheme | default "http" }}
+  manifests: |
+    - apiVersion: monitoring.coreos.com/v1
+      kind: PodMonitor
+      metadata:
+        name: {{ .Init.name }}
+        namespace: monitoring
+        annotations:
+          k8s.score.dev/resource-uid: {{ .Uid }}
+      spec:
+        namespaceSelector:
+          matchNames:
+            - {{ .Namespace }}
+        podMetricsEndpoints:
+          - path: {{ .Init.path }}
+            port: {{ .Init.port }}
+            interval: {{ .Init.interval }}
+            scheme: {{ .Init.scheme }}
+        selector:
+          matchLabels:
+            app: {{ .SourceWorkload }}
+  state: |
+    name: {{ .Init.name }}

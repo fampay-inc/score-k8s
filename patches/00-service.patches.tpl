@@ -1,5 +1,17 @@
 {{- range $i, $m := .Manifests }}
+
 {{- if eq $m.kind "Service" }}
+
+  {{- $name := $m.metadata.name }}
+  {{- $labels := $m.metadata.labels | default dict }}
+
+  {{- $appName := index $labels "app.kubernetes.io/name" | default $name }}
+
+  {{- $wl := index $.Workloads $name | default dict }}
+  {{- $overrides := $wl.metadata.overrides | default dict }}
+  {{- $svcParams := $overrides.serviceParams | default dict }}
+
+  {{- $svcType := $svcParams.type | default "NodePort" }}
 
 - op: set
   path: {{ $i }}.metadata.labels
@@ -8,7 +20,7 @@
 
 - op: set
   path: {{ $i }}.spec.type
-  value: NodePort
+  value: {{ $svcType }}
 
 - op: delete
   path: {{ $i }}.spec.selector.app.kubernetes.io/instance

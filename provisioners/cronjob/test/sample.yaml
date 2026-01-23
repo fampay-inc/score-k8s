@@ -30,5 +30,3 @@ service:
 resources:
   cronjob:
     type: cronjob
-    params:
-      image: foobar:migrate

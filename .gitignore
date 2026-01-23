@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .score-k8s/
 .score-compose/
+manifests.yaml

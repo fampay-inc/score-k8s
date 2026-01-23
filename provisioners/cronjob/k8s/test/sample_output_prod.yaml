@@ -23,7 +23,7 @@ spec:
                 spec:
                     containers:
                         - envFrom: []
-                          image: foobar:migrate
+                          image: foobar-migrate
                           imagePullPolicy: Always
                           name: halfblood-grpc-cronjob
                     nodeSelector:
@@ -89,13 +89,6 @@ spec:
             containers:
                 - envFrom: []
                   image: foobar
-                  lifecycle:
-                    preStop:
-                        exec:
-                            command:
-                                - /bin/sh
-                                - -c
-                                - sleep 30
                   livenessProbe:
                     httpGet:
                         path: /health

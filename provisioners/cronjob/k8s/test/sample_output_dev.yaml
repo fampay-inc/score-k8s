@@ -23,7 +23,7 @@ spec:
                 spec:
                     containers:
                         - envFrom: []
-                          image: foobar:migrate
+                          image: foobar-migrate
                           imagePullPolicy: Always
                           name: halfblood-grpc-cronjob
                     nodeSelector:

@@ -106,13 +106,6 @@ spec:
                     - secretRef:
                         name: db-credentials
                   image: foobar
-                  lifecycle:
-                    preStop:
-                        exec:
-                            command:
-                                - /bin/sh
-                                - -c
-                                - sleep 30
                   livenessProbe:
                     httpGet:
                         path: /health

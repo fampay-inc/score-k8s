@@ -38,6 +38,7 @@ stages:
 
   script:
     - just test
+    - just gold-test
 
 provisioners_tests_dev:
   extends: .provisioners_test_template
