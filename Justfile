@@ -28,6 +28,10 @@ generate-k8s file image=default_image namespace=default_namespace:
   score-k8s init --no-sample \
     --provisioners provisioners/configmap/k8s/provisioner.yaml \
     --provisioners provisioners/cronjob/k8s/provisioner.yaml \
+    --provisioners provisioners/envoy-backend/k8s/provisioner.yaml \
+    --provisioners provisioners/envoy-security-policy/k8s/provisioner.yaml \
+    --provisioners provisioners/http-route-no-auth/k8s/provisioner.yaml \
+    --provisioners provisioners/http-route-auth/k8s/provisioner.yaml \
     --provisioners provisioners/hpa/k8s/provisioner.yaml \
     --provisioners provisioners/pdb/k8s/provisioner.yaml \
     --provisioners provisioners/pod-monitor/k8s/provisioner.yaml \
@@ -50,6 +54,10 @@ generate-compose file image=default_image:
   score-compose init --no-sample \
     --provisioners provisioners/configmap/compose/provisioner.yaml \
     --provisioners provisioners/cronjob/compose/provisioner.yaml \
+    --provisioners provisioners/envoy-backend/compose/provisioner.yaml \
+    --provisioners provisioners/envoy-security-policy/compose/provisioner.yaml \
+    --provisioners provisioners/http-route-no-auth/compose/provisioner.yaml \
+    --provisioners provisioners/http-route-auth/compose/provisioner.yaml \
     --provisioners provisioners/hpa/compose/provisioner.yaml \
     --provisioners provisioners/pdb/compose/provisioner.yaml \
     --provisioners provisioners/ps-external-secret/compose/provisioner.yaml \

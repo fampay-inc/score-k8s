@@ -1,0 +1,19 @@
+- uri: template://default/envoy-backend
+  type: envoy-backend
+  description: Provisions an envoy-backend for external auth
+  init: |
+    name: {{ .Params.name | default "hagrid-ext-auth-backend" }}
+    fqdn: {{ .Params.fqdn | default "hagrid-v2-service.prod-hagrid.svc.cluster.local" }}
+    port: {{ .Params.port | default 6000 }}
+  manifests: |
+    - apiVersion: gateway.envoyproxy.io/v1alpha1
+      kind: Backend
+      metadata:
+        name: {{ .Init.name }} 
+      spec:
+        endpoints:
+          - fqdn:
+              hostname: {{ .Init.fqdn }}
+              port: {{ .Init.port }}
+  state: |
+    name: {{ .Init.name }}

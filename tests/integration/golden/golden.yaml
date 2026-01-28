@@ -75,3 +75,29 @@ resources:
         - sg-9876543210
   service-monitor:
     type: service-monitor
+  health-route:
+    type: http-route
+    class: no-auth
+    params:
+      backendRefs:
+        - name: halfblood-prod-service
+          port: 3000
+          weight: 99
+        - name: halfblood-canary-service
+          port: 3000
+          weight: 1
+  all-route:
+    type: http-route
+    class: auth
+    params:
+      backendRefs:
+        - name: halfblood-prod-service
+          port: 3000
+          weight: 99
+        - name: halfblood-canary-service
+          port: 3000
+          weight: 1
+  envoy-sp:
+    type: envoy-security-policy
+  envoy-backend:
+    type: envoy-backend
