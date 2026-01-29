@@ -18,9 +18,9 @@ default_namespace := "test"
 
 # Choose patch template based on TEST_ENV
 PATCH_ENV := if TEST_ENV == "prod" {
-  "patches/00-deploy-prod.patches.tpl"
+  "patches/k8s/00-deploy-prod.patches.tpl"
 } else {
-  "patches/00-deploy-dev.patches.tpl"
+  "patches/k8s/00-deploy-dev.patches.tpl"
 }
 
 # Generate K8s manifests from a score file
@@ -43,9 +43,9 @@ generate-k8s file image=default_image namespace=default_namespace:
     --provisioners provisioners/sm-external-secret/k8s/provisioner.yaml \
     --provisioners provisioners/sm-secretstore/k8s/provisioner.yaml \
     --patch-templates {{PATCH_ENV}} \
-    --patch-templates patches/00-service.patches.tpl \
-    --patch-templates patches/01-secrets.patches.tpl \
-    --patch-templates patches/01-cron.patches.tpl
+    --patch-templates patches/k8s/00-service.patches.tpl \
+    --patch-templates patches/k8s/01-secrets.patches.tpl \
+    --patch-templates patches/k8s/01-cron.patches.tpl
 
   score-k8s generate --image {{image}} --namespace {{namespace}} --generate-namespace {{file}}
 
@@ -66,6 +66,7 @@ generate-compose file image=default_image:
     --provisioners provisioners/service-monitor/compose/provisioner.yaml \
     --provisioners provisioners/sg-policy/compose/provisioner.yaml \
     --provisioners provisioners/sm-external-secret/compose/provisioner.yaml \
-    --provisioners provisioners/sm-secretstore/compose/provisioner.yaml
+    --provisioners provisioners/sm-secretstore/compose/provisioner.yaml \
+    --patch-templates patches/compose/00-compose-env.patches.tpl
 
   score-compose generate --image {{image}} {{file}}
