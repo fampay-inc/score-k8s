@@ -9,15 +9,18 @@ Each Provisioner has its own directory. Each provisioner directory contains sub-
 -   `compose/`: Configuration for `score-compose`.
 -   `k8s/`: Configuration for `score-k8s`.
 
-Each platform directory also houses a `test/` directory with `sample_output.yaml` files. The root of the provisioner directory contains a `test/` directory with the input `sample.yaml`. `score-compose` and `score-k8s` will generate manifests from this `sample.yaml` file.
+Each provisioner directory also houses a `test/` directory with the input `sample.yaml` file. Each platform directory also houses a `test/` directory with the expected output `sample_output.yaml` file.
 
 **Directory Structure:**
 ```text
 ttdev-score/
 ├─ patches/
-│  ├─ 00-deploy-dev.patches.tpl
-│  ├─ 00-deploy-prod.patches.tpl
-│  └─ 01-secrets.patches.tpl
+│  ├─ k8s/
+│  │  ├─ 00-deploy-dev.patches.tpl
+│  │  ├─ 00-deploy-prod.patches.tpl
+│  │  └─ 01-secrets.patches.tpl
+│  ├─ compose/
+│  │  └─ 00-compose-env.patches.tpl
 ├─ provisioners/
 │  ├─ configmap/
 │  │  ├─ test/
@@ -25,7 +28,7 @@ ttdev-score/
 │  │  ├─ compose/
 │  │  │  └─ provisioner.yaml            # score-compose provisioner definition
 │  │  │  ├─ test/
-│  │  │  │  └─ sample_output.yaml        # Expected output for score-compose
+│  │  │  │  └─ sample_output.yaml       # Expected output for score-compose
 │  │  ├─ k8s/
 │  │  │  └─ provisioner.yaml            # score-k8s provisioner definition
 │  │  │  ├─ test/
@@ -39,11 +42,25 @@ Contains internal scripts used for testing and scaffolding.
 -   `create_provisioner.py`: Script to scaffold a new provisioner.
 
 ### `patches/`
-Contains global patch templates used during `score-k8s init`.
+Contains global patch templates used during `score-k8s init` and `score-compose init`, organized by platform.
+
+### `tests/integration/golden/`
+Contains files that include all provisioners and patches for integration testing.
 
 ## Usage
+### 1. Using just to init and generate manifests
+**Kubernetes (`score-k8s`):**
+```bash
+TEST_ENV=dev just generate-k8s </path/to/score.yaml> --image <image_name> --namespace <namespace>
+TEST_ENV=prod just generate-k8s </path/to/score.yaml> --image <image_name> --namespace <namespace>
+```
 
-### 1. Initialize Score
+**Docker Compose (`score-compose`):**
+```bash
+just generate-compose </path/to/score.yaml> --image <image_name> --namespace <namespace>
+```
+
+### 2. Initialize Score
 Before generating manifests, you need to initialize `score-k8s` or `score-compose` with the custom provisioners and patches.
 
 **Kubernetes (`score-k8s`):**
@@ -52,7 +69,7 @@ score-k8s init \
   --provisioners provisioners/configmap/k8s/provisioner.yaml \
   --provisioners provisioners/cronjob/k8s/provisioner.yaml \
   ... (all provisioners) ...
-  --patch-templates patches/00-deploy-prod.patches.tpl \
+  --patch-templates patches/k8s/00-deploy-prod.patches.tpl \
   ... (all patches)
 ```
 
@@ -63,14 +80,10 @@ score-compose init \
   ... (all provisioners)
 ```
 
-### 2. Generate Manifests
+### 3. Generate Manifests
 Once initialized, you can generate manifests from a `score.yaml` file.
 
 **Kubernetes:**
-```bash
-score-k8s generate --image foobar --namespace test score.yaml
-```
-Or
 ```bash
 score-k8s generate --image foobar --namespace test score.yaml
 ```
@@ -79,20 +92,19 @@ score-k8s generate --image foobar --namespace test score.yaml
 ```bash
 score-compose generate --image foobar --namespace test score.yaml
 ```
-Or
-```bash
-score-compose generate --image foobar --namespace test score.yaml
-```
 
-### 3. Development & Testing
+### 4. Development & Testing
 
 **Run All Tests:**
 ```bash
 TEST_ENV=dev just test
 TEST_ENV=prod just test
+TEST_ENV=dev just gold-test
+TEST_ENV=prod just gold-test
 ```
 
 **Create New Provisioner:**
+This will create all the necessary files for a new provisioner, including a blank provisioner for compose.
 ```bash
 just new_provisioner my-new-provisioner
 ```

@@ -253,19 +253,22 @@ def run_provisioner_tests(root_dir, provisioner_name):
                 else:
                     cmd_init.append(flag)
             
-            if platform == 'k8s' and env:
-                patches_dir = os.path.join(root_dir, 'patches')
-                if os.path.isdir(patches_dir):
-                    patch_files = sorted(glob.glob(os.path.join(patches_dir, '*.tpl')))
+            # Apply patches if available
+            patches_dir = os.path.join(root_dir, 'patches', platform)
+            if os.path.isdir(patches_dir):
+                patch_files = sorted(glob.glob(os.path.join(patches_dir, '*.tpl')))
+                
+                for patch_file in patch_files:
+                    base_name = os.path.basename(patch_file)
                     
-                    for patch_file in patch_files:
-                        base_name = os.path.basename(patch_file)
+                    # Filter k8s patches based on environment
+                    if platform == 'k8s' and env:
                         if env == 'dev' and 'prod' in base_name:
                             continue
                         if env == 'prod' and 'dev' in base_name:
                             continue
                             
-                        cmd_init.extend(['--patch-templates', patch_file])
+                    cmd_init.extend(['--patch-templates', patch_file])
             
             debug_env = env if env else "default"
             print(f"DEBUG: Running init command for {platform}/{debug_env}: {' '.join(cmd_init)}")

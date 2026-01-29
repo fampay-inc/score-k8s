@@ -17,25 +17,6 @@ stages:
   variables:
     INSTALL_DIR: "$HOME/.score"
 
-  before_script:
-    - python3 --version || true
-
-    - |
-      curl -L https://github.com/score-spec/score-compose/releases/download/0.30.0/score-compose_0.30.0_linux_amd64.tar.gz \
-        | tar xz
-
-    - |
-      curl -L https://github.com/score-spec/score-k8s/releases/download/0.8.2/score-k8s_0.8.2_linux_amd64.tar.gz \
-        | tar xz
-
-    - chmod +x score-compose score-k8s
-    - mkdir -p "$INSTALL_DIR"
-    - mv score-compose score-k8s "$INSTALL_DIR"
-    - export PATH="$INSTALL_DIR:$PATH"
-
-    - score-compose --version
-    - score-k8s --version
-
   script:
     - just test
     - just gold-test
